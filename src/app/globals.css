@@ -120,7 +120,12 @@ html.lenis, html.lenis body { height: auto; }
 
 /* ---------- Hero ---------- */
 
-.stage-light { background: linear-gradient(to bottom, #fcfff4 0%, #fcfff4 22%, #aee6c8 100%); }
+.stage-light {
+  /* Also painted into the 3D scene: keep in step with paintStage in LensScene.tsx. */
+  background:
+    radial-gradient(ellipse 46% 44% at 50% 40%, rgb(255 255 253 / 0.95), rgb(255 255 253 / 0.7) 45%, rgb(255 255 253 / 0)),
+    linear-gradient(to bottom, #f8faf3, #f6f9f1 28%, #eef6ed 42%, #dcf3e3 56%, #ccefd9 68%, #bdebd0 84%, #aee6c8);
+}
 
 .hero-track { height: 260svh; }
 .hero-track[data-static="true"] { height: 100svh; }
@@ -136,25 +141,73 @@ html.lenis, html.lenis body { height: auto; }
 .hero-track[data-static="true"] + section { background: linear-gradient(to bottom, var(--color-mint), var(--color-offwhite) 220px); }
 
 .hero-word {
-  font-size: min(32vw, 66svh);
+  font-family: var(--font-sans); /* its J has no top bar, like the approved still */
+  font-size: min(28.5vw, 50.7svh);
   line-height: 1;
-  letter-spacing: -0.02em;
-  color: #b9dfc8;
+  letter-spacing: 0.034em;
+  color: #b7dec8;
 }
 
-.live-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #2f8f4e; }
+.live-dot { position: relative; width: 12px; height: 12px; border-radius: 50%; background: #22c55e; }
 .live-dot::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: #2f8f4e;
+  background: #22c55e;
   animation: live 2s ease-out infinite;
 }
 @keyframes live {
   from { transform: scale(1); opacity: 0.5; }
-  to { transform: scale(2.6); opacity: 0; }
+  to { transform: scale(2.2); opacity: 0; }
 }
+
+/* Clear glass plate. The figure stands in it and rises past the top edge. */
+.fps-plate {
+  position: relative;
+  display: flex;
+  height: 53px;
+  border-radius: 11px;
+  background: linear-gradient(150deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.12));
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.72), 0 1px 4px rgb(13 37 15 / 0.14);
+  backdrop-filter: blur(6px);
+}
+.fps-plate img { position: absolute; bottom: 1.5px; left: 7px; height: 92px; width: auto; max-width: none; }
+
+/* Deep Forest circle with a fine ring set just inside its edge. */
+.reel-disc { background: var(--color-deep); color: #fff; }
+.reel-disc::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 4px;
+  border: 1px solid rgb(255 255 255 / 0.78);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* A thin streak of light rests across the pill, and slides along it on hover. */
+.pill-streak { background: var(--color-deep); color: #fff; }
+.pill-streak::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 6%;
+  width: 84%;
+  height: 4px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5) 22%, rgb(255 255 255 / 0.22) 50%, rgb(255 255 255 / 0.95) 80%, transparent);
+  filter: blur(0.9px);
+  rotate: -16.5deg;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .pill-streak::after { transition: translate 600ms ease; }
+  .pill-streak:hover::after { translate: 34% 0; }
+}
+.pill-streak:focus-visible::after { translate: 34% 0; }
 
 /* ---------- Shutter blades ----------
    Every blade is a full 16:9 frame that is slid into place and clipped, so nothing

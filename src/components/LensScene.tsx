@@ -1,22 +1,46 @@
 "use client";
 
-import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
+import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { heroProgress, orbit } from "@/lib/hero";
-import { floorLightMaterial, floorShadowMaterial, irisMaterial, throatMaterial } from "./lensMaterials";
+import { bevelledBlock, brushedTexture, dome, filmRibbon, filmTexture, turned } from "./lensGeometry";
+import { blockMaterial, contactShade, floorMaterial, irisMaterial, opticMaterial, throatMaterial } from "./lensMaterials";
+import { buildStudio } from "./lensStudio";
 
-const SILVER = "#e6dee8";
-const MINT = "#aee6c8";
-const DEEP = "#0d250f";
+const SILVER = "#eeebf0";
 
-/** Resting pose: front glass toward the lower right, as in the approved still. */
-const REST = { yaw: 0.62, pitch: 0.36 };
+/* The approved hero still is 1280 by 720. Everything here is placed from its pixels. */
+const FOV = 30;
+const DISTANCE = 9.42;
+const UNIT = 720 / (2 * DISTANCE * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+/** Middle of the lens, and the size of the assembly, in that still. */
+const CENTRE = { x: 671, y: 368 };
+const FIT = 0.683;
+
+/** Resting pose: front glass down and to the right, in three-quarter view. */
+const REST = { yaw: 0.58, pitch: 0.41 };
+const REST_TURN = new THREE.Quaternion().setFromEuler(new THREE.Euler(REST.pitch, REST.yaw, 0));
 /** Where the iris sits inside the barrel. The camera ends just in front of it. */
 const IRIS_Z = 0.32;
+const APERTURE = 0.5;
 const STIFFNESS = 320;
 const DAMPING = 24;
+
+/** Turns a point in the still into a position in the assembly, at depth z. */
+function at(px: number, py: number, z: number) {
+  const near = (DISTANCE - z * FIT) / DISTANCE;
+  const cx = (CENTRE.x - 640) / UNIT;
+  const cy = (360 - CENTRE.y) / UNIT;
+  return new THREE.Vector3((((px - 640) / UNIT) * near - cx) / FIT, (((360 - py) / UNIT) * near - cy) / FIT, z);
+}
+/** A width in the still, as a vector in the assembly. */
+const across = (dx: number, dy: number, dz = 0) => new THREE.Vector3(dx / UNIT / FIT, -dy / UNIT / FIT, dz);
+
+/** The glass block, solved from its corners in the still. */
+const BLOCK = { half: new THREE.Vector3(1.065, 1.3, 0.404), cut: 0.04, centre: new THREE.Vector3(-1.338, 1.369, -1.75) };
+const BLOCK_TURN = new THREE.Quaternion(0.359, 0.4032, -0.0369, 0.841).normalize();
 
 type Props = {
   word: RefObject<HTMLHeadingElement | null>;
@@ -27,29 +51,28 @@ type Props = {
 };
 
 export default function LensScene({ word, active, reduced, onReady, onLost }: Props) {
-  const [dpr, setDpr] = useState(1.75);
+  const [dpr, setDpr] = useState(2);
   return (
     <Canvas
       frameloop={!active ? "never" : reduced ? "demand" : "always"}
-      dpr={[1, dpr]}
-      camera={{ fov: 30, position: [0, 0, 9.4], near: 0.02, far: 60 }}
+      dpr={[1.25, dpr]}
+      camera={{ fov: FOV, position: [0, 0, DISTANCE], near: 0.02, far: 60 }}
       gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.NeutralToneMapping }}
       onCreated={({ gl }) => {
-        gl.transmissionResolutionScale = 0.6;
+        gl.transmissionResolutionScale = 0.8;
         gl.domElement.addEventListener("webglcontextlost", onLost, { once: true });
       }}
     >
-      <PerformanceMonitor onDecline={() => setDpr(1.25)} onFallback={() => setDpr(1)} flipflops={2} />
+      <PerformanceMonitor onDecline={() => setDpr(1.5)} onFallback={() => setDpr(1.25)} flipflops={2} />
       <Backdrop word={word} />
-      <Studio />
-      <Lens reduced={reduced} onReady={onReady} />
+      <Assembly reduced={reduced} onReady={onReady} />
     </Canvas>
   );
 }
 
 /**
  * Paints the page gradient and the wordmark into the scene, at the exact place the
- * DOM draws them, so the glass can refract the letters.
+ * DOM draws them, so the glass can bend the letters.
  */
 function Backdrop({ word }: { word: RefObject<HTMLHeadingElement | null> }) {
   const scene = useThree((s) => s.scene);
@@ -73,12 +96,7 @@ function Backdrop({ word }: { word: RefObject<HTMLHeadingElement | null> }) {
     const paint = () => {
       if (!live) return;
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      const light = ctx.createLinearGradient(0, 0, 0, size.height);
-      light.addColorStop(0, "#fcfff4");
-      light.addColorStop(0.22, "#fcfff4");
-      light.addColorStop(1, "#aee6c8");
-      ctx.fillStyle = light;
-      ctx.fillRect(0, 0, size.width, size.height);
+      paintStage(ctx, size.width, size.height);
 
       const css = getComputedStyle(el);
       const range = document.createRange();
@@ -111,212 +129,113 @@ function Backdrop({ word }: { word: RefObject<HTMLHeadingElement | null> }) {
   return null;
 }
 
-/** Soft boxes for the metal to reflect. Built in code, so nothing is fetched. */
-function Studio() {
-  return (
-    <>
-      <Environment resolution={256} frames={1}>
-        <color attach="background" args={["#8a9992"]} />
-        <Lightformer form="rect" intensity={3} color="#ffffff" position={[0, 6, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[9, 4, 1]} />
-        <Lightformer form="rect" intensity={2.1} color="#fbf7ff" position={[-6, 1.5, 2]} rotation={[0, Math.PI / 2, 0]} scale={[5, 5, 1]} />
-        <Lightformer form="rect" intensity={1.7} color="#f1e9fb" position={[6, 2.5, 1]} rotation={[0, -Math.PI / 2, 0]} scale={[1.2, 6, 1]} />
-        <Lightformer form="rect" intensity={2.2} color="#ffffff" position={[-1.6, 3, 7]} rotation={[0, Math.PI, 0]} scale={[2.4, 1.4, 1]} />
-        <Lightformer form="rect" intensity={0.9} color={MINT} position={[0, -5, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[60, 60, 1]} />
-        <Lightformer form="rect" intensity={0.12} color="#152018" position={[3.4, 0, 6]} rotation={[0, Math.PI, 0]} scale={[1.6, 7, 1]} />
-        <Lightformer form="rect" intensity={0.12} color="#152018" position={[-3.6, -1, 5]} rotation={[0, Math.PI, 0]} scale={[1, 7, 1]} />
-      </Environment>
-      <directionalLight position={[-3, 6, 5]} intensity={0.5} color="#fffaf0" />
-    </>
-  );
+/** Same light as .stage-light in globals.css. */
+function paintStage(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  const down = ctx.createLinearGradient(0, 0, 0, h);
+  for (const [stop, hex] of STAGE) down.addColorStop(stop, hex);
+  ctx.fillStyle = down;
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2, h * 0.4);
+  ctx.scale(w * 0.46, h * 0.44);
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  glow.addColorStop(0, "rgba(255,255,253,0.95)");
+  glow.addColorStop(0.45, "rgba(255,255,253,0.7)");
+  glow.addColorStop(1, "rgba(255,255,253,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(-2, -2, 4, 4);
+  ctx.restore();
 }
-
-/** Turned part, given as [radius, z] pairs. The lens axis is +z. */
-function turned(points: [number, number][], segments = 128) {
-  const g = new THREE.LatheGeometry(points.map(([r, z]) => new THREE.Vector2(r, z)), segments);
-  g.rotateX(Math.PI / 2);
-  return g;
-}
-
-function prismShape(grow = 0) {
-  const w = 0.44 + grow;
-  const h = 0.98 + grow;
-  const s = new THREE.Shape();
-  s.moveTo(-w, -h);
-  s.lineTo(w, -h);
-  s.lineTo(w, h);
-  s.lineTo(-0.2, h);
-  s.lineTo(-w, 0.72);
-  s.closePath();
-  return s;
-}
-
-/** A band of film bent around the barrel. */
-function filmBand(radius: number, width: number, from: number, sweep: number) {
-  const steps = 96;
-  const position: number[] = [];
-  const uv: number[] = [];
-  const index: number[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const a = from + sweep * t;
-    const lean = 0.62 + 0.16 * Math.sin(t * Math.PI * 1.4);
-    for (const side of [-0.5, 0.5]) {
-      const r = radius + side * width * lean;
-      position.push(Math.cos(a) * r, Math.sin(a) * r, side * width * Math.cos(lean) + 0.3 * Math.sin(t * Math.PI * 2));
-      uv.push(t, side + 0.5);
-    }
-    if (i < steps) {
-      const k = i * 2;
-      index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
-  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(index);
-  g.computeVertexNormals();
-  return g;
-}
-
-function filmTexture() {
-  const c = document.createElement("canvas");
-  c.width = 2048;
-  c.height = 256;
-  const x = c.getContext("2d")!;
-  x.fillStyle = "rgba(150,186,166,0.95)";
-  x.fillRect(0, 0, c.width, c.height);
-  const frames = 6;
-  const fw = c.width / frames;
-  for (let i = 0; i < frames; i++) {
-    x.clearRect(i * fw + 10, 48, fw - 20, 160);
-    x.fillStyle = "rgba(205,232,216,0.62)";
-    x.fillRect(i * fw + 10, 48, fw - 20, 160);
-  }
-  const holes = 48;
-  for (let i = 0; i < holes; i++) {
-    const hx = (i + 0.5) * (c.width / holes) - 11;
-    for (const hy of [12, 218]) {
-      x.beginPath();
-      x.roundRect(hx, hy, 22, 26, 5);
-      x.save();
-      x.clip();
-      x.clearRect(hx, hy, 22, 26);
-      x.restore();
-    }
-  }
-  x.fillStyle = "rgba(255,255,255,0.95)";
-  x.fillRect(0, 0, c.width, 3);
-  x.fillRect(0, c.height - 3, c.width, 3);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
-  return t;
-}
+const STAGE: [number, string][] = [[0, "#f8faf3"], [0.28, "#f6f9f1"], [0.42, "#eef6ed"], [0.56, "#dcf3e3"], [0.68, "#ccefd9"], [0.84, "#bdebd0"], [1, "#aee6c8"]];
 
 const smooth = THREE.MathUtils.smoothstep;
 const lerp = THREE.MathUtils.lerp;
 
-function Lens({ reduced, onReady }: { reduced: boolean; onReady: () => void }) {
+function Assembly({ reduced, onReady }: { reduced: boolean; onReady: () => void }) {
   const invalidate = useThree((s) => s.invalidate);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
   const rig = useRef<THREE.Group>(null);
-  const strips = useRef<THREE.Group>(null);
-  const prism = useRef<THREE.Mesh>(null);
+  const lens = useRef<THREE.Group>(null);
+  const around = useRef<THREE.Group>(null);
+  const block = useRef<THREE.Mesh>(null);
+  const stripLow = useRef<THREE.Group>(null);
+  const stripHigh = useRef<THREE.Group>(null);
   const front = useRef<THREE.Mesh>(null);
-  const floor = useRef<THREE.Group>(null);
-  const grip = useRef<THREE.InstancedMesh>(null);
   const spring = useRef({ yaw: REST.yaw, pitch: REST.pitch, vy: 0, vp: 0 });
   const frames = useRef(0);
 
+  const studio = useMemo(() => buildStudio(gl), [gl]);
+  useEffect(() => {
+    scene.environment = studio.environment;
+    invalidate();
+    return () => {
+      scene.environment = null;
+    };
+  }, [scene, studio, invalidate]);
+
   const geo = useMemo(
     () => ({
-      rear: turned([[0.7, -1.2], [0.94, -1.2], [0.98, -1.16], [0.98, -0.9], [1.0, -0.88]]),
-      rearCap: turned([[0, -1.12], [0.72, -1.12], [0.72, -1.2]]),
-      collar: turned([[1.0, -0.9], [1.26, -0.9], [1.3, -0.86], [1.3, -0.44], [1.27, -0.41], [1.27, -0.38], [1.3, -0.35], [1.3, -0.24], [1.26, -0.2], [1.16, -0.2]]),
-      seam: turned([[1.15, -0.24], [1.15, 0.24]]),
-      mid: turned([[1.14, -0.16], [1.19, -0.16], [1.22, -0.13], [1.22, 0.14], [1.19, 0.17], [1.14, 0.17]]),
-      core: turned([[1.0, 0.16], [1.0, 0.84]]),
-      glassBand: turned([[1.02, 0.2], [1.19, 0.2], [1.22, 0.23], [1.22, 0.77], [1.19, 0.8], [1.02, 0.8]]),
-      frontRing: turned([[1.14, 0.83], [1.23, 0.83], [1.27, 0.87], [1.27, 1.22], [1.24, 1.26], [1.17, 1.28], [1.08, 1.26], [1.06, 1.2]]),
-      throat: turned([[1.07, 1.24], [0.99, 1.1], [0.88, 1.03], [0.88, 0.98], [0.84, 0.96], [0.81, 0.8], [0.77, 0.79], [0.75, 0.64], [0.71, 0.63], [0.69, 0.48], [0.66, 0.47], [0.64, 0.34], [0.64, 0.1]]),
-      dome: (() => {
-        const g = new THREE.SphereGeometry(1.9, 64, 32, 0, Math.PI * 2, 0, Math.asin(0.87 / 1.9));
-        g.rotateX(Math.PI / 2);
-        g.translate(0, 0, 1.0 - 1.9 * Math.cos(Math.asin(0.87 / 1.9)));
-        return g;
-      })(),
-      inner: (() => {
-        const g = new THREE.SphereGeometry(1.3, 48, 24, 0, Math.PI * 2, 0, Math.asin(0.76 / 1.3));
-        g.rotateX(Math.PI / 2);
-        g.translate(0, 0, 0.7 - 1.3 * Math.cos(Math.asin(0.76 / 1.3)));
-        return g;
-      })(),
-      // A slim optical plate with one clipped corner.
-      prism: (() => {
-        const g = new THREE.ExtrudeGeometry(prismShape(), { depth: 0.14, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 4 });
-        g.translate(0, 0, -0.07);
-        return g;
-      })(),
-      prismEdge: (() => {
-        const solid = new THREE.ExtrudeGeometry(prismShape(0.03), { depth: 0.2, bevelEnabled: false });
-        solid.translate(0, 0, -0.1);
-        const g = new THREE.EdgesGeometry(solid, 20);
-        solid.dispose();
-        return g;
-      })(),
-      stripA: filmBand(2.12, 0.62, -0.15, 1.75),
-      stripB: filmBand(2.12, 0.62, Math.PI - 0.15, 1.75),
+      flange: turned([[0.9, -1.33], [1.285, -1.33, 0.05], [1.285, -1.2, 0.03], [1.1, -1.2]]),
+      rear: turned([[0.0, -1.22], [1.235, -1.22, 0.04], [1.235, -0.76, 0.04], [1.12, -0.775]]),
+      grooveShade: turned([[1.15, -0.766], [1.225, -0.7565]]),
+      barrelShade: turned([[1.152, -0.765], [1.152, -0.565]]),
+      collarShade: turned([[1.032, 0.9], [1.032, 0.76]]),
+      barrel: turned([[1.05, -0.79], [1.15, -0.79], [1.15, -0.3, 0.006], [1.144, -0.296], [1.144, -0.29], [1.15, -0.286, 0.006], [1.15, -0.08, 0.03], [1.05, -0.08]]),
+      core: turned([[1.0, -0.09], [1.0, 0.62]]),
+      focus: turned([
+        [1.0, -0.075], [1.13, -0.075, 0.035], [1.13, 0.5, 0.05], [1.105, 0.62, 0.05], [0.98, 0.62],
+      ]),
+      rib: turned([[1.132, 0], [1.132, 0.013]]),
+      collar: turned([[0.95, 0.585], [1.03, 0.585, 0.025], [1.03, 0.93, 0.02], [0.98, 0.93]]),
+      bezel: turned([[0.98, 0.905], [1.075, 0.905, 0.03], [1.075, 1.13, 0.045], [0.985, 1.145, 0.02], [0.97, 1.11]]),
+      lip: turned([[0.98, 1.12], [0.93, 1.125, 0.03], [0.862, 1.0, 0.03], [0.84, 0.93]]),
+      cone: turned([[0.85, 0.99], [0.835, 0.975, 0.006], [0.815, 0.97, 0.006], [0.63, 0.875, 0.01], [0.6, 0.84]]),
+      throat: turned([[0.62, 0.862], [0.565, 0.857], [0.565, 0.822], [0.525, 0.817], [0.525, 0.6], [0.51, 0.59], [0.51, 0.45], [0.5, 0.44], [0.5, 0.2]]),
+      optic: dome(0.53, 0.95, 0.915),
+      block: bevelledBlock(BLOCK.half, BLOCK.cut),
+      stripLow: filmRibbon(
+        [at(462, 403, -0.75), at(431, 415, -0.5), at(406, 441, 0), at(420, 477, 0.45), at(470, 502, 0.8), at(540, 506, 1), at(609, 493, 1.05)],
+        across(13, 54),
+        across(15, 66),
+      ),
+      stripHigh: filmRibbon(
+        [at(730, 232, -1.0), at(790, 209, -1.05), at(862, 199, -0.9), at(920, 213, -0.5), at(945, 249, 0), at(925, 301, 0.45), at(857, 355, 0.8)],
+        across(16, 50),
+        across(18, 62),
+      ),
     }),
     [],
   );
 
   const mat = useMemo(() => {
-    const silver = new THREE.MeshPhysicalMaterial({ color: SILVER, metalness: 1, roughness: 0.36, anisotropy: 0.3, anisotropyRotation: Math.PI / 2, clearcoat: 0.25, clearcoatRoughness: 0.2, side: THREE.DoubleSide });
-    const seam = new THREE.MeshStandardMaterial({ color: "#5d6a62", metalness: 0.9, roughness: 0.45, side: THREE.DoubleSide });
-    const core = new THREE.MeshPhysicalMaterial({ color: "#cfeedd", metalness: 0.55, roughness: 0.28 });
-    const glass = new THREE.MeshPhysicalMaterial({
-      color: "#f4fff9", transmission: 1, thickness: 0.55, ior: 1.36, roughness: 0.02, dispersion: 4,
-      attenuationColor: new THREE.Color("#8fd9b4"), attenuationDistance: 2.6, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.03,
+    const brushed = brushedTexture();
+    const silver = new THREE.MeshPhysicalMaterial({
+      color: SILVER, metalness: 0.88, roughness: 0.3, roughnessMap: brushed,
+      clearcoat: 0.15, clearcoatRoughness: 0.35, envMapIntensity: 1,
     });
-    const band = glass.clone();
-    band.thickness = 0.25;
-    band.attenuationDistance = 0.8;
-    // Clear mint, very little surface sheen: the edges and the bent light do the describing.
-    const prism = glass.clone();
-    prism.color.set("#effff6");
-    prism.thickness = 0.5;
-    prism.ior = 1.42;
-    prism.dispersion = 7;
-    prism.attenuationDistance = 3.2;
-    prism.specularIntensity = 0.35;
-    prism.clearcoat = 0;
-    prism.envMapIntensity = 0.3;
-    prism.transparent = true;
-    prism.opacity = 0.88;
-    const prismEdge = new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.8, depthWrite: false });
-    const cap = new THREE.MeshStandardMaterial({ color: DEEP, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide });
-    // Black and additive: only reflections show, so the glass stays clear.
-    const element = new THREE.MeshPhysicalMaterial({ color: "#000000", transparent: true, blending: THREE.AdditiveBlending, roughness: 0.02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0, iridescence: 0.22, iridescenceIOR: 1.5, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 180, envMapIntensity: 0.75, depthWrite: false });
-    const inner = element.clone();
-    inner.specularColor.set("#ffb877");
-    inner.envMapIntensity = 0.45;
-    const film = new THREE.MeshPhysicalMaterial({ map: filmTexture(), transparent: true, opacity: 0.35, roughness: 0.25, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.2 });
-    return { silver, seam, core, prism, prismEdge, band, cap, element, inner, film, throat: throatMaterial(), iris: irisMaterial(), light: floorLightMaterial(), shadow: floorShadowMaterial() };
-  }, []);
-
-  // Fine grip ribs around the middle ring.
-  useEffect(() => {
-    const mesh = grip.current;
-    if (!mesh) return;
-    const o = new THREE.Object3D();
-    for (let i = 0; i < mesh.count; i++) {
-      const a = (i / mesh.count) * Math.PI * 2;
-      o.position.set(Math.cos(a) * 1.222, Math.sin(a) * 1.222, 0.005);
-      o.rotation.set(0, 0, a);
-      o.updateMatrix();
-      mesh.setMatrixAt(i, o.matrix);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-  }, []);
+    const polished = silver.clone();
+    polished.roughness = 0.2;
+    const core = new THREE.MeshPhysicalMaterial({ color: "#cbeada", metalness: 0.7, roughness: 0.2, roughnessMap: brushed });
+    const focus = new THREE.MeshPhysicalMaterial({
+      color: "#f2fff8", transmission: 0.88, ior: 1.5, thickness: 0.8, roughness: 0.12, metalness: 0,
+      attenuationColor: new THREE.Color("#aee6c8"), attenuationDistance: 2.2, clearcoat: 1, clearcoatRoughness: 0.04, specularIntensity: 1,
+    });
+    const flange = new THREE.MeshPhysicalMaterial({ color: "#c6ecd9", metalness: 0.1, roughness: 0.1, clearcoat: 1, transparent: true, opacity: 0.8 });
+    const shade = contactShade();
+    const rib = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.62 });
+    const lip = new THREE.MeshPhysicalMaterial({ color: "#d2f0e0", metalness: 0.6, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03 });
+    const cone = new THREE.MeshPhysicalMaterial({ color: "#143524", metalness: 0.92, roughness: 0.3, roughnessMap: brushed, clearcoat: 1, clearcoatRoughness: 0.28, side: THREE.DoubleSide });
+    const film = (frames: number) => {
+      const map = filmTexture(frames);
+      return new THREE.MeshPhysicalMaterial({ map, emissiveMap: map, emissive: "#ffffff", emissiveIntensity: 0.88, color: "#6a6a6a", transparent: true, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.12, side: THREE.DoubleSide, depthWrite: false });
+    };
+    return {
+      silver, polished, core, focus, flange, rib, shade, lip, cone, filmLow: film(5), filmHigh: film(6),
+      optic: opticMaterial(studio.cube, APERTURE), block: blockMaterial(studio.cube, BLOCK.half, BLOCK.cut),
+      throat: throatMaterial(), iris: irisMaterial(), floor: floorMaterial(),
+    };
+  }, [studio]);
 
   useEffect(() => {
     const wake = () => invalidate();
@@ -354,37 +273,53 @@ function Lens({ reduced, onReady }: { reduced: boolean; onReady: () => void }) {
     if (reduced && Math.abs(s.vy) + Math.abs(s.vp) + Math.abs(wantYaw - s.yaw) + Math.abs(wantPitch - s.pitch) > 0.001) invalidate();
 
     const idle = 1 - face;
-    const fit = Math.min(0.8, 0.32 + aspect * 0.36);
+    // On narrow screens the assembly is sized by width, and sits a little above the middle.
+    const fit = Math.min(FIT, 0.74 * aspect) * (height < 480 ? 0.9 : 1);
+    const tall = 1 - smooth(aspect, 0.7, 1.2);
+    const small = fit / FIT;
+    const homeX = (lerp(CENTRE.x - 640, -4, tall) / UNIT) * small;
+    const homeY = lerp((360 - CENTRE.y) / UNIT, 0.16, tall);
+    const bob = Math.sin(time * 0.9) * 0.035 * idle;
     if (rig.current) {
-      rig.current.rotation.set(s.pitch + Math.sin(time * 0.6) * 0.03 * idle, s.yaw + Math.sin(time * 0.43) * 0.05 * idle, -0.06 * idle);
-      rig.current.position.y = lerp((aspect < 0.8 ? 0.1 : 0.2) + Math.sin(time * 0.9) * 0.05, 0, face);
+      rig.current.position.set(lerp(homeX, 0, face), lerp(homeY, 0, face) + bob, 0);
       rig.current.scale.setScalar(lerp(fit, 1, smooth(p, 0, 0.6)));
     }
-    if (strips.current) {
-      strips.current.rotation.z = time * 0.09 + p * 1.6;
-      strips.current.visible = p < 0.7;
+    if (lens.current && around.current) {
+      lens.current.position.set(0.07 * idle, 0.02 * idle, 0);
+      lens.current.rotation.set(s.pitch + Math.sin(time * 0.6) * 0.02 * idle, s.yaw + Math.sin(time * 0.43) * 0.03 * idle, 0);
+      // Block and film keep their places in the still, and turn with the lens from there.
+      around.current.quaternion.copy(lens.current.quaternion).multiply(unrest);
+      around.current.visible = p < 0.7;
     }
-    if (prism.current) prism.current.visible = p < 0.8;
-    if (floor.current) {
-      floor.current.visible = p < 0.5;
-      floor.current.scale.setScalar(fit);
+    if (stripLow.current && stripHigh.current) {
+      stripLow.current.position.set(-p * 1.6, Math.sin(time * 0.7 + 1) * 0.045, 0);
+      stripHigh.current.position.set(p * 1.6, Math.sin(time * 0.62 + 3) * 0.05, 0);
+      stripLow.current.rotation.z = Math.sin(time * 0.5) * 0.014;
+      stripHigh.current.rotation.z = Math.sin(time * 0.46 + 2) * 0.014;
     }
-    const fade = 1 - smooth(p, 0.05, 0.4);
-    mat.light.uniforms.uStrength.value = fade;
-    mat.light.uniforms.uTime.value = time;
-    mat.shadow.uniforms.uStrength.value = fade;
+
+    // Floor, in the still's pixels, under wherever the assembly now stands.
+    const pxHigh = 720 / small;
+    mat.floor.uniforms.uFrame.value.set(pxHigh * aspect, pxHigh, (pxHigh * aspect) / 2, pxHigh * (0.5 - homeY / (720 / UNIT)) + 172);
+    mat.floor.uniforms.uTime.value = time;
+    mat.floor.uniforms.uDrift.value = orbit.px * -14 * lean;
+    mat.floor.uniforms.uStrength.value = 1 - smooth(p, 0.03, 0.28);
 
     // Glass clears just before the camera meets it.
-    mat.element.opacity = 1 - smooth(p, 0.45, 0.66);
-    mat.inner.opacity = 1 - smooth(p, 0.45, 0.7);
-    if (front.current) front.current.visible = p < 0.7;
-    mat.iris.uniforms.uOpen.value = smooth(p, 0.58, 0.98);
-    mat.iris.uniforms.uDay.value = smooth(p, 0.5, 0.74);
+    const clear = 1 - smooth(p, 0.4, 0.62);
+    mat.optic.uniforms.uOpacity.value = clear;
+    if (front.current) front.current.visible = clear > 0;
+    mat.iris.uniforms.uOpen.value = smooth(p, 0.56, 0.98);
+    mat.iris.uniforms.uDay.value = smooth(p, 0.48, 0.74);
     mat.throat.uniforms.uDay.value = smooth(p, 0.6, 0.95);
 
     // Even zoom: distance to the iris shrinks by a constant ratio.
     const k = smooth(p, 0, 1) * 0.35 + p * 0.65;
-    state.camera.position.set(0, 0, IRIS_Z + 9.1 * Math.pow(0.42 / 9.1, k));
+    state.camera.position.set(0, 0, IRIS_Z + (DISTANCE - IRIS_Z) * Math.pow(0.42 / (DISTANCE - IRIS_Z), k));
+    state.camera.updateMatrixWorld();
+    mat.block.uniforms.uTilt.value.set(s.yaw - REST.yaw, s.pitch - REST.pitch);
+    mat.block.uniforms.uView.value.multiplyMatrices(state.camera.projectionMatrix, state.camera.matrixWorldInverse);
+    mat.block.uniforms.uPage.value = state.scene.background as THREE.Texture | null;
 
     if (frames.current < 3 && ++frames.current === 3) onReady();
     else if (frames.current < 3) invalidate();
@@ -392,34 +327,34 @@ function Lens({ reduced, onReady }: { reduced: boolean; onReady: () => void }) {
 
   return (
     <>
+      <mesh material={mat.floor} frustumCulled={false} renderOrder={-1}><planeGeometry args={[1, 1]} /></mesh>
       <group ref={rig}>
-        <mesh geometry={geo.rear} material={mat.silver} />
-        <mesh geometry={geo.rearCap} material={mat.cap} />
-        <mesh geometry={geo.collar} material={mat.silver} />
-        <mesh geometry={geo.seam} material={mat.seam} />
-        <mesh geometry={geo.mid} material={mat.silver} />
-        <instancedMesh ref={grip} args={[undefined, undefined, 120]} material={mat.silver}>
-          <boxGeometry args={[0.03, 0.032, 0.2]} />
-        </instancedMesh>
-        <mesh geometry={geo.core} material={mat.core} />
-        <mesh geometry={geo.glassBand} material={mat.band} />
-        <mesh geometry={geo.frontRing} material={mat.silver} />
-        <mesh geometry={geo.throat} material={mat.throat} />
-        <mesh material={mat.iris} position={[0, 0, IRIS_Z]}><circleGeometry args={[0.66, 96]} /></mesh>
-        <mesh geometry={geo.inner} material={mat.inner} renderOrder={2} />
-        <mesh ref={front} geometry={geo.dome} material={mat.element} renderOrder={3} />
-        <mesh ref={prism} geometry={geo.prism} material={mat.prism} position={[-0.72, 1.0, -1.45]} rotation={[0.16, 0.42, -0.12]}>
-          <lineSegments geometry={geo.prismEdge} material={mat.prismEdge} renderOrder={1} />
-        </mesh>
-        <group ref={strips} position={[0, 0, -0.15]} rotation={[0.06, -0.05, 0]}>
-          <mesh geometry={geo.stripA} material={mat.film} renderOrder={1} />
-          <mesh geometry={geo.stripB} material={mat.film} renderOrder={1} />
+        <group ref={lens}>
+          <mesh geometry={geo.flange} material={mat.flange} />
+          <mesh geometry={geo.rear} material={mat.silver} />
+          <mesh geometry={geo.grooveShade} material={mat.shade} renderOrder={2} />
+          <mesh geometry={geo.barrel} material={mat.silver} />
+          <mesh geometry={geo.barrelShade} material={mat.shade} renderOrder={2} />
+          <mesh geometry={geo.collarShade} material={mat.shade} renderOrder={2} />
+          <mesh geometry={geo.core} material={mat.core} />
+          <mesh geometry={geo.focus} material={mat.focus} />
+          {[0.09, 0.27, 0.45].map((z) => <mesh key={z} geometry={geo.rib} material={mat.rib} position={[0, 0, z]} renderOrder={2} />)}
+          <mesh geometry={geo.collar} material={mat.silver} />
+          <mesh geometry={geo.bezel} material={mat.polished} />
+          <mesh geometry={geo.lip} material={mat.lip} />
+          <mesh geometry={geo.cone} material={mat.cone} />
+          <mesh geometry={geo.throat} material={mat.throat} />
+          <mesh material={mat.iris} position={[0, 0, IRIS_Z]}><circleGeometry args={[0.51, 96]} /></mesh>
+          <mesh ref={front} geometry={geo.optic} material={mat.optic} renderOrder={3} />
         </group>
-      </group>
-      <group ref={floor} position={[0, -1.72, 0]} rotation={[0.3, 0, 0]}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} material={mat.shadow}><planeGeometry args={[14, 9]} /></mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} material={mat.light}><planeGeometry args={[14, 9]} /></mesh>
+        <group ref={around}>
+          <mesh ref={block} geometry={geo.block} material={mat.block} position={BLOCK.centre} quaternion={BLOCK_TURN} />
+          <group ref={stripLow}><mesh geometry={geo.stripLow} material={mat.filmLow} renderOrder={1} /></group>
+          <group ref={stripHigh}><mesh geometry={geo.stripHigh} material={mat.filmHigh} renderOrder={1} /></group>
+        </group>
       </group>
     </>
   );
 }
+
+const unrest = REST_TURN.clone().invert();

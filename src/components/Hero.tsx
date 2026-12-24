@@ -11,6 +11,7 @@ import { Magnetic } from "./Magnetic";
 import { useFilm } from "./Providers";
 import { useCalm } from "@/lib/useCalm";
 // Imported, not linked by path, so a new version gets a new address and no cache serves the old one.
+import figure from "../../public/images/ayjay-cutout.webp";
 import lensStill from "../../public/images/lens-still.webp";
 
 const LensScene = dynamic(() => import("./LensScene"), { ssr: false });
@@ -115,7 +116,7 @@ export function Hero() {
         onPointerCancel={up}
         onKeyDown={key}
       >
-        <h1 ref={word} className="hero-word absolute inset-x-0 top-[27%] -translate-y-1/2 landscape:top-[44%] text-center font-bold whitespace-nowrap">AYJAY</h1>
+        <h1 ref={word} className="hero-word absolute inset-x-0 top-[27%] -translate-y-1/2 landscape:top-[41.2%] landscape:translate-x-[2vw] text-center font-semibold whitespace-nowrap">AYJAY</h1>
 
         {!isStatic && <motion.div aria-hidden style={{ opacity: arrived }} className="absolute inset-0 bg-offwhite" />}
 
@@ -127,23 +128,38 @@ export function Hero() {
           </SceneBoundary>
         )}
         {mode === "still" && (
-          <Image src={lensStill} alt="" fill sizes="100vw" className="pointer-events-none object-contain" />
+          <Image src={lensStill} alt="" fill sizes="100vw" className="pointer-events-none object-contain portrait:scale-[1.75]" />
         )}
 
         {isStatic && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/5 bg-linear-to-t from-mint to-transparent" />}
 
-        <motion.div style={{ opacity: hud, pointerEvents: hudEvents }} className="absolute inset-x-0 bottom-0 grid grid-cols-[1fr_auto] items-end gap-4 px-5 pb-6 md:grid-cols-3 md:px-10 md:pb-10">
-          <div className="flex items-center gap-3 self-end">
-            <Image src="/images/ayjay-pfp.png" alt="Ayjay's avatar" width={80} height={80} className="size-10 rounded-full ring-[1.5px] ring-silver" />
-            <span className="live-dot" aria-hidden />
-            <span className="font-mono text-sm tabular-nums">24fps</span>
+        <motion.div style={{ opacity: hud, pointerEvents: hudEvents }} className="absolute inset-x-0 bottom-0 grid grid-cols-[1fr_auto] items-end gap-4 px-5 pb-6 text-ink/85 md:grid-cols-[1fr_auto_1fr] md:px-12 md:pb-10">
+          <div className="fps-plate w-[193px] self-end md:mb-[17px]">
+            <Image src={figure} alt="Ayjay's avatar, a white-haired figure in a green jacket" sizes="96px" loading="eager" />
+            <span className="ml-[90px] flex flex-1 items-center gap-2.5 border-l-[1.5px] border-[rgb(255_255_255/0.72)] pl-[17px] md:text-lg">
+              <span className="live-dot" aria-hidden />
+              24fps
+            </span>
           </div>
-          <p className="col-span-2 row-start-1 text-center text-sm text-olive md:col-span-1 md:col-start-2 md:pb-2">{mode === "still" ? null : reduced ? "Drag to orbit" : "Drag to orbit · Scroll through lens"}</p>
+          <p className="col-span-2 row-start-1 flex min-h-7 items-center justify-center gap-3.5 md:col-span-1 md:col-start-2 md:text-[19px]">
+            {mode !== "still" && (
+              <>
+                <span aria-hidden className="mr-1 size-3 rounded-full bg-[#93c9ab] md:mr-2.5 md:size-3.5" />
+                Drag to orbit
+                {!reduced && (
+                  <>
+                    <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                    Scroll through lens
+                  </>
+                )}
+              </>
+            )}
+          </p>
           <div className="justify-self-end">
             <Magnetic>
-              <button type="button" onClick={() => openFilm({ title: "Showreel", src: site.reel })} className="group flex flex-col items-center gap-2 rounded-2xl">
-                <span className="btn btn-primary fx-shine size-16 p-0 md:size-20"><span><Play className="ml-0.5 size-5 md:size-6" /></span></span>
-                <span className="text-sm font-medium">Play Reel</span>
+              <button type="button" onClick={() => openFilm({ title: "Showreel", src: site.reel })} className="group flex flex-col items-center gap-2.5 rounded-2xl">
+                <span className="btn reel-disc fx-shine size-[72px] p-0 md:size-[86px]"><span><Play className="ml-1 size-8 md:size-9" /></span></span>
+                <span className="md:text-xl">Play Reel</span>
               </button>
             </Magnetic>
           </div>
