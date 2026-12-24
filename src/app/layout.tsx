@@ -10,6 +10,9 @@ const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", 
 export const metadata: Metadata = {
   title: { default: "Ayjay, creative director for AI video and motion graphics", template: "%s | Ayjay" },
   description: "Selected AI films, brand promos and motion graphics by Ayjay (@ayjaystyle).",
+  // X refuses to serve its videos to pages on other sites, and <video> has no referrerPolicy
+  // of its own. Without this every film fails with a 403.
+  referrer: "same-origin",
   twitter: { card: "summary_large_image", creator: "@ayjaystyle" },
 };
 

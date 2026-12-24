@@ -2,26 +2,28 @@
 
 import { animate, frame, motionValue, type MotionValue } from "motion/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { filters, projects, projectsFor, type Filter, type Project } from "@/data/projects";
+import { factsFor, filters, noteFor, projects, projectsFor, type Filter, type Project } from "@/data/projects";
 import { SPRING } from "@/lib/hero";
-import { ArrowOut, Play } from "./Icons";
-import { Plate, darkPlates, plateGround } from "./Plate";
+import { Badge } from "./Badge";
+import { ArrowOut, Chevron, Play } from "./Icons";
+import { LoopVideo } from "./LoopVideo";
 import { useFilm } from "./Providers";
 import { useCalm } from "@/lib/useCalm";
 
 export function Work() {
   const [filter, setFilter] = useState<Filter>("All");
   const [active, setActive] = useState(projects[0].slug);
+  const [expanded, setExpanded] = useState(false);
   const openFilm = useFilm();
-  const list = useMemo(() => projectsFor(filter), [filter]);
+  const { blades: list, more } = useMemo(() => projectsFor(filter), [filter]);
   const current = list.find((p) => p.slug === active) ?? list[0];
 
   const choose = (next: Filter) => {
-    const nextList = projectsFor(next);
+    const nextList = projectsFor(next).blades;
     setFilter(next);
     if (!nextList.some((p) => p.slug === active)) setActive(nextList[0].slug);
   };
-  const watch = (p: Project) => openFilm({ title: p.title, src: p.full, poster: p.poster });
+  const watch = (p: Project) => openFilm({ title: p.title, src: p.full, poster: p.poster, portrait: p.portrait, label: p.label, facts: factsFor(p), tweetUrl: p.tweetUrl });
 
   return (
     <section id="work" aria-labelledby="work-title" className="work relative z-10 px-5 pt-12 pb-24 md:px-10 md:pt-16 md:pb-32">
@@ -47,17 +49,69 @@ export function Work() {
 
         <div className="mt-5 grid items-center gap-x-10 gap-y-4 md:mt-6 md:grid-cols-[1fr_auto_auto]">
           <div className="min-w-0">
-            <h3 className="text-xl font-medium text-forest md:text-2xl">{current.title}</h3>
-            <p className="mt-1 text-olive">{current.note}</p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <h3 className="text-xl font-medium text-forest md:text-2xl">{current.title}</h3>
+              <Badge label={current.label} />
+            </div>
+            <p className="mt-1 text-olive">{noteFor(current)}</p>
           </div>
-          <p className="font-mono text-sm text-olive tabular-nums">{current.stats.join(" · ")}</p>
+          <p className="font-mono text-sm text-olive tabular-nums">{factsFor(current)}</p>
           <button type="button" className="btn btn-primary fx-shine w-full md:w-auto" onClick={() => watch(current)}>
             <span>Watch Film</span>
             <ArrowOut />
           </button>
         </div>
+
+        {more.length > 0 && (
+          <div className="mt-10 md:mt-14">
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls="more-work"
+              onClick={() => setExpanded(!expanded)}
+              className="btn w-full text-ink ring-1 ring-cream ring-inset hover:bg-pale md:w-auto"
+            >
+              {expanded ? "Show less" : `More work (${more.length})`}
+              <Chevron className={`transition-[rotate] duration-200 ${expanded ? "rotate-180" : ""}`} />
+            </button>
+            <ul id="more-work" hidden={!expanded} className="mt-6 grid grid-cols-2 gap-x-3 gap-y-7 md:gap-x-4 md:gap-y-10 lg:grid-cols-3">
+              {expanded && more.map((p) => <Card key={p.slug} project={p} onWatch={watch} />)}
+            </ul>
+          </div>
+        )}
       </div>
     </section>
+  );
+}
+
+function Card({ project, onWatch }: { project: Project; onWatch: (project: Project) => void }) {
+  const reduced = useCalm();
+  const [hovered, setHovered] = useState(false);
+  const facts = factsFor(project);
+
+  return (
+    <li>
+      <button
+        type="button"
+        aria-label={`Watch ${project.title}`}
+        className="group block w-full text-left"
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
+        onClick={() => onWatch(project)}
+      >
+        <span className="relative block aspect-video overflow-hidden bg-pale">
+          <LoopVideo project={project} playing={hovered && !reduced} className="size-full object-cover" />
+          <span aria-hidden className="absolute right-2 bottom-2 grid size-9 place-items-center rounded-full bg-offwhite text-forest ring-1 ring-cream transition-[scale] duration-200 group-active:scale-[0.97] md:right-3 md:bottom-3 md:size-11">
+            <Play className="ml-0.5 size-3.5 md:size-4" />
+          </span>
+        </span>
+        <span className="mt-3 block font-display text-base leading-snug font-medium text-forest underline-offset-4 group-hover:underline md:text-xl">{project.title}</span>
+      </button>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <Badge label={project.label} />
+        {facts && <p className="font-mono text-[13px] text-olive tabular-nums">{facts}</p>}
+      </div>
+    </li>
   );
 }
 
@@ -134,15 +188,14 @@ function Blades({ list, active, onOpen, onWatch }: BladesProps) {
               }}
               onClick={() => (isOpen ? onWatch(p) : onOpen(p.slug))}
             >
-              <BladeMedia project={p} playing={isOpen && inView && !reduced} />
+              <LoopVideo project={p} playing={isOpen && inView && !reduced} className="blade-media" />
               <span
                 aria-hidden
-                style={{ "--ground": plateGround[p.plate] } as React.CSSProperties}
-                className={`absolute inset-0 transition-opacity duration-200 ${p.poster ? "bg-ink/35" : "blade-ground"} ${isOpen ? "opacity-0" : ""}`}
+                className={`blade-ground absolute inset-0 transition-opacity duration-200 ${isOpen ? "opacity-0" : ""}`}
               />
               <span
                 aria-hidden
-                className={`blade-title font-display text-xl font-medium whitespace-nowrap transition-opacity duration-150 lg:text-[26px] ${p.poster || darkPlates.includes(p.plate) ? "text-offwhite" : "text-ink"} ${isOpen ? "opacity-0" : "opacity-100 delay-75"}`}
+                className={`blade-title font-display text-xl font-medium whitespace-nowrap transition-opacity duration-150 lg:text-[26px] text-offwhite ${isOpen ? "opacity-0" : "opacity-100 delay-75"}`}
               >
                 {p.short ?? p.title}
               </span>
@@ -159,24 +212,4 @@ function Blades({ list, active, onOpen, onWatch }: BladesProps) {
       </div>
     </div>
   );
-}
-
-function BladeMedia({ project, playing }: { project: Project; playing: boolean }) {
-  const ref = useRef<HTMLVideoElement>(null);
-
-  useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-    if (playing) video.play().catch(() => {});
-    else video.pause();
-  }, [playing]);
-
-  if (project.loop) {
-    return <video ref={ref} className="blade-media" src={project.loop} poster={project.poster} muted loop playsInline preload="none" aria-hidden tabIndex={-1} />;
-  }
-  if (project.poster) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img className="blade-media" src={project.poster} alt="" />;
-  }
-  return <Plate id={project.plate} className="blade-media" />;
 }

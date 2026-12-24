@@ -238,7 +238,7 @@ html.lenis, html.lenis body { height: auto; }
   transform: translateX(var(--shift));
   clip-path: inset(0 var(--trim));
 }
-.blade-media { position: absolute; inset: -5%; width: 110%; height: 110%; object-fit: cover; }
+.blade-media { position: absolute; inset: -5%; width: 110%; max-width: none; height: 110%; object-fit: cover; }
 .blade-title {
   position: absolute;
   left: 50%;
@@ -246,7 +246,8 @@ html.lenis, html.lenis body { height: auto; }
   writing-mode: vertical-rl;
   transform: translateX(-50%) rotate(180deg);
 }
-.blade-ground { background: linear-gradient(to top, var(--ground) 46%, transparent 64%); }
+/* Ink behind the label on a closed blade, so it reads over any frame. */
+.blade-ground { background: linear-gradient(to top, rgb(8 22 9 / 0.82), rgb(8 22 9 / 0.62) 45%, rgb(8 22 9 / 0.28)); }
 .blade:focus-visible { box-shadow: none; }
 .blade:focus-visible .blade-focus { opacity: 1; }
 .blade-focus {
@@ -266,8 +267,56 @@ html.lenis, html.lenis body { height: auto; }
     clip-path: inset(var(--trim) 0);
   }
   .blade-title { left: 20px; bottom: auto; top: 50%; writing-mode: horizontal-tb; transform: translateY(-50%); }
-  .blade-ground { background: linear-gradient(to right, var(--ground) 44%, transparent 62%); }
+  .blade-ground { background: linear-gradient(to right, rgb(8 22 9 / 0.82), rgb(8 22 9 / 0.62) 45%, rgb(8 22 9 / 0.28)); }
   .blade-focus { inset: var(--trim) 0; }
+}
+
+/* ---------- Brand marquee ----------
+   JS moves .brands-track; copies of the logos on both sides make the loop seamless. */
+
+.brands-panel {
+  position: relative;
+  max-width: 1220px;
+  margin-inline: auto;
+  overflow: clip; /* not hidden: a hidden box would scroll when an off-screen logo takes focus */
+  border: 1px solid var(--color-cream);
+  border-radius: 24px;
+  background: linear-gradient(120deg, rgb(252 255 244 / 0.82), rgb(212 242 221 / 0.5) 50%, rgb(252 255 244 / 0.82));
+  backdrop-filter: blur(14px);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.brands-panel[data-dragging] { cursor: grabbing; }
+.brands-panel::before, .brands-panel::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  width: clamp(28px, 9%, 110px);
+  pointer-events: none;
+}
+.brands-panel::before { left: 0; background: linear-gradient(to right, #fcfff4, rgb(252 255 244 / 0)); }
+.brands-panel::after { right: 0; background: linear-gradient(to left, #fcfff4, rgb(252 255 244 / 0)); }
+.brands-track { display: flex; width: max-content; will-change: transform; }
+.brand { display: flex; width: 156px; flex-direction: column; align-items: center; padding: 32px 0 28px; text-align: center; -webkit-user-drag: none; }
+.brand:focus-visible { box-shadow: none; }
+.brand-logo {
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border: 1px solid var(--color-cream);
+  border-radius: 24px;
+  background: var(--color-offwhite);
+  box-shadow: 0 6px 18px -8px rgb(13 37 15 / 0.28);
+  transition: translate 240ms var(--ease-out), scale 240ms var(--ease-out), rotate 240ms var(--ease-out), box-shadow 240ms;
+}
+.brand-logo img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+.brand-name { color: var(--color-ink); transition: color 160ms; }
+.brand:focus-visible .brand-logo { box-shadow: 0 0 0 2px var(--color-offwhite), 0 0 0 4px var(--color-forest); }
+@media (hover: hover) {
+  .brand:hover .brand-logo { translate: 0 -5px; scale: 1.05; rotate: -2deg; box-shadow: 0 14px 26px -12px rgb(13 37 15 / 0.38); }
+  .brand:hover .brand-name { color: var(--color-forest); }
 }
 
 /* ---------- Dialog ---------- */

@@ -44,3 +44,9 @@ export const Check = ({ className }: Props) => (
     <path d="m3 8.5 3.2 3.2L13 4.8" />
   </svg>
 );
+
+export const Chevron = ({ className }: Props) => (
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden className={className} {...line}>
+    <path d="m3.5 6 4.5 4.5L12.5 6" />
+  </svg>
+);

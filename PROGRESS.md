@@ -4,7 +4,7 @@
 A proof-of-work portfolio website for Ayjay (@ayjaystyle): AI filmmaking and motion graphics.
 
 ## Status (2026-12-24)
-The full site layout is built and working with stand-in artwork. It is waiting for the real films. A test version is live at https://dfq-site.vercel.app (no login needed).
+All 20 real films play on the site. Play Reel still has no showreel behind it. The site is live at https://dfq-site.vercel.app (no login needed).
 
 ## Run it
 `npm install`, then `npm run dev`. Before pushing: `npm run build`.
@@ -12,13 +12,15 @@ The full site layout is built and working with stand-in artwork. It is waiting f
 ## What was built
 - **Hero** (`src/components/Hero.tsx`): rebuilt on 2026-12-24 to match Ayjay's finalized mockup (`brief/media/image2.jpg`). Drag, touch or arrow keys turn the lens. Scrolling flies through the iris into Selected Work.
   - `LensScene.tsx`: placement, animation, camera. `lensGeometry.ts`: lens parts, glass block, film strips. `lensMaterials.ts`: glass, optic, iris and floor shaders. `lensStudio.ts`: the softbox room that everything reflects.
-- **Selected Work** (`Work.tsx`, `Plate.tsx`): five shutter blades, filters, info strip, full-screen film window.
+- **Selected Work** (`Work.tsx`, `LoopVideo.tsx`, `Badge.tsx`, `FilmDialog.tsx`): five shutter blades, filters, project labels, an expandable More work grid, and a full-screen player with a Watch on X link.
 - **Resources** (`Resources.tsx`): three cards on the home page, also at `/resources`.
+- **Projects I've worked with** (`Brands.tsx`): draggable logo marquee above Contact, 12 brands.
 - **Contact** (`Contact.tsx`): tap-to-copy email, mail link, socials.
 - Share image: `src/app/opengraph-image.jpg`.
 
 ## Where content lives
-- `src/data/projects.ts`: films. Add `loop`, `poster` and `full` to an entry and the real media replaces its drawn plate.
+- `src/data/projects.ts`: films. The first five are the blades; the rest go under More work. Each needs `public/videos/<slug>-loop.mp4` and `<slug>-poster.webp`.
+- `src/data/brands.ts`: marquee brands, with logos in `public/logos/`.
 - `src/data/site.ts`: email, socials, and `reel` for Play Reel (null for now).
 - `src/data/resources.ts`: cards. **Remove or swap the 30k AI Credits Guide after Feb 20, 2027.** The layout adapts.
 
@@ -35,6 +37,11 @@ The full site layout is built and working with stand-in artwork. It is waiting f
 - The glass block and front optic are custom shaders, not `MeshPhysicalMaterial`: the standard material does not trace light inside a solid, so the block looked like a flat slab. The focus ring does use the standard one (transmission 0.88, ior 1.5, thickness 0.8).
 - Render resolution runs up to 2x and drops to 1.5x, then 1.25x, on slow devices.
 - Blades are full 16:9 frames that are moved and clipped, never resized. JS springs `--o` and `--c`; CSS does the layout.
+- A filter fills up to five blades from everything that matches, then lists the rest under More work. With the five main films alone, "Motion & 3D" would leave one blade. Portrait films are never blades.
+- **Labels (Ayjay's rules):** every Cuddler.ai film is "Paid Partnership". Ayjay is no longer an AdaL Ambassador: never add that label or wording. RUSH is "Solo". AdaL stays in the brand marquee.
+- **Full films stream from X** (`video.twimg.com`). X returns 403 when a request names another site as its source, and `<video>` has no `referrerPolicy`, so `layout.tsx` sets `referrer: "same-origin"` for the whole page. Remove that and every film breaks. X can also change this or drop a file at any time; the player then shows a message and an X link.
+- Loops are 6 s and muted, 1280 wide for the five main films and 960 or less for the rest. Each poster is the first frame of its loop, so nothing jumps when it starts. X's own thumbnails were nearly black for three films.
+- The marquee keeps three sets of logos, the middle one real. While a logo has keyboard focus the loop does not wrap, or the focused logo would leave the screen.
 - Reduced motion: one-screen hero, no fly-through, no idle movement. No WebGL: `public/images/lens-still.webp` stands in.
 - **Skills:** `unslop` is installed in `.claude/skills/unslop`, copied unchanged from github.com/heydamir/unslop at commit 7b01aa9 (rated CAUTION, CC BY 4.0). Ayjay approved it **for design reviews only**. `taste-skill` was reviewed and left out on Ayjay's decision.
 - `globals.css` tells Tailwind to skip `.claude` and `docs`; otherwise the example class names in the skill's docs end up in the site's CSS.
@@ -48,7 +55,7 @@ The full site layout is built and working with stand-in artwork. It is waiting f
 - Other `dfq-site-...vercel.app` addresses ask for a Vercel login. Share only the short one.
 
 ## Checked
-Screenshots are in `docs/screenshots/`. Build, types, filters, hover, film window, focus return, email copy, links, 44px touch targets, no sideways scroll from 320 to 1920px, reduced motion, no-WebGL fallback.
+Screenshots are in `docs/screenshots/`. Every film plays in the player with sound. Build, types, labels, filters, marquee drift, drag, swipe, hover and keyboard, hover, film window, focus return, email copy, links, 44px touch targets, no sideways scroll from 320 to 1920px, reduced motion, no-WebGL fallback.
 
 **Not checked:** frame rate on real devices. The build machine has no graphics card, so the hero screenshots were taken at the full-quality setting a normal device would use. The new hero is heavier than the old one.
 
@@ -57,8 +64,8 @@ Result: light slop, so only small fixes were made: even spacing of social links,
 Open suggestion: "Film breakdown" under "LAST FERRY Breakdown" repeats the title.
 
 ## What to do next
-1. Get the original `.mp4` files for the six films and the showreel. Originals and full encodes go in `raw/` and `dist-media/`, which git ignores.
-2. Encode loops (6 s, 1280 wide, under 1.5 MB) and WebP posters into `public/videos/`, and full films for Cloudflare R2.
-3. Set up R2. Vercel is done: project `dfq-site` in the `ayjay` account, linked to GitHub.
-4. Test the hero on a real laptop and phone. If it is slow, first lower the bounce count in `blockMaterial`, then the top render resolution.
-5. Do not share publicly until Watch Film and Play Reel have real films behind them.
+1. Get the showreel and set `reel` in `src/data/site.ts`. Play Reel shows a notice until then.
+2. Ask Ayjay about RUSH: the film has an "adal" logo burned into the picture, also visible in its loop. A clean export would replace it.
+3. Move the full films to Cloudflare R2, so they do not depend on X. Some are heavy for phones (up to 84 MB, 4K); encode 1080p versions then. Originals go in `raw/`, encodes in `dist-media/`; git ignores both.
+4. Test on a real laptop and phone: hero speed first, then the marquee and the films. If the hero is slow, first lower the bounce count in `blockMaterial`, then the top render resolution.
+5. `src/components/Plate.tsx` (the old drawn art) is unused. Delete it once Ayjay agrees.

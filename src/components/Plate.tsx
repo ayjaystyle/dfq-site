@@ -1,4 +1,4 @@
-import type { PlateId } from "@/data/projects";
+type PlateId = "proposal" | "rush" | "manto" | "migma" | "ferry" | "gravy";
 
 const C = {
   off: "#fcfff4", mint: "#aee6c8", pale: "#d4f2dd", cream: "#d6cdb9",
