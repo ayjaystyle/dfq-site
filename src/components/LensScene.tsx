@@ -137,6 +137,19 @@ function turned(points: [number, number][], segments = 128) {
   return g;
 }
 
+function prismShape(grow = 0) {
+  const w = 0.44 + grow;
+  const h = 0.98 + grow;
+  const s = new THREE.Shape();
+  s.moveTo(-w, -h);
+  s.lineTo(w, -h);
+  s.lineTo(w, h);
+  s.lineTo(-0.2, h);
+  s.lineTo(-w, 0.72);
+  s.closePath();
+  return s;
+}
+
 /** A band of film bent around the barrel. */
 function filmBand(radius: number, width: number, from: number, sweep: number) {
   const steps = 96;
@@ -237,17 +250,17 @@ function Lens({ reduced, onReady }: { reduced: boolean; onReady: () => void }) {
         g.translate(0, 0, 0.7 - 1.3 * Math.cos(Math.asin(0.76 / 1.3)));
         return g;
       })(),
+      // A slim optical plate with one clipped corner.
       prism: (() => {
-        const s = new THREE.Shape();
-        s.moveTo(-0.72, -1.0);
-        s.lineTo(0.5, -1.0);
-        s.lineTo(0.78, -0.72);
-        s.lineTo(0.78, 1.0);
-        s.lineTo(-0.5, 1.0);
-        s.lineTo(-0.72, 0.78);
-        s.closePath();
-        const g = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 3 });
-        g.center();
+        const g = new THREE.ExtrudeGeometry(prismShape(), { depth: 0.14, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 4 });
+        g.translate(0, 0, -0.07);
+        return g;
+      })(),
+      prismEdge: (() => {
+        const solid = new THREE.ExtrudeGeometry(prismShape(0.03), { depth: 0.2, bevelEnabled: false });
+        solid.translate(0, 0, -0.1);
+        const g = new THREE.EdgesGeometry(solid, 20);
+        solid.dispose();
         return g;
       })(),
       stripA: filmBand(2.12, 0.62, -0.15, 1.75),
@@ -267,6 +280,19 @@ function Lens({ reduced, onReady }: { reduced: boolean; onReady: () => void }) {
     const band = glass.clone();
     band.thickness = 0.25;
     band.attenuationDistance = 0.8;
+    // Clear mint, very little surface sheen: the edges and the bent light do the describing.
+    const prism = glass.clone();
+    prism.color.set("#effff6");
+    prism.thickness = 0.5;
+    prism.ior = 1.42;
+    prism.dispersion = 7;
+    prism.attenuationDistance = 3.2;
+    prism.specularIntensity = 0.35;
+    prism.clearcoat = 0;
+    prism.envMapIntensity = 0.3;
+    prism.transparent = true;
+    prism.opacity = 0.88;
+    const prismEdge = new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.8, depthWrite: false });
     const cap = new THREE.MeshStandardMaterial({ color: DEEP, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide });
     // Black and additive: only reflections show, so the glass stays clear.
     const element = new THREE.MeshPhysicalMaterial({ color: "#000000", transparent: true, blending: THREE.AdditiveBlending, roughness: 0.02, metalness: 0, clearcoat: 1, clearcoatRoughness: 0, iridescence: 0.22, iridescenceIOR: 1.5, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 180, envMapIntensity: 0.75, depthWrite: false });
@@ -274,7 +300,7 @@ function Lens({ reduced, onReady }: { reduced: boolean; onReady: () => void }) {
     inner.specularColor.set("#ffb877");
     inner.envMapIntensity = 0.45;
     const film = new THREE.MeshPhysicalMaterial({ map: filmTexture(), transparent: true, opacity: 0.35, roughness: 0.25, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.2 });
-    return { silver, seam, core, glass, band, cap, element, inner, film, throat: throatMaterial(), iris: irisMaterial(), light: floorLightMaterial(), shadow: floorShadowMaterial() };
+    return { silver, seam, core, prism, prismEdge, band, cap, element, inner, film, throat: throatMaterial(), iris: irisMaterial(), light: floorLightMaterial(), shadow: floorShadowMaterial() };
   }, []);
 
   // Fine grip ribs around the middle ring.
@@ -382,7 +408,9 @@ function Lens({ reduced, onReady }: { reduced: boolean; onReady: () => void }) {
         <mesh material={mat.iris} position={[0, 0, IRIS_Z]}><circleGeometry args={[0.66, 96]} /></mesh>
         <mesh geometry={geo.inner} material={mat.inner} renderOrder={2} />
         <mesh ref={front} geometry={geo.dome} material={mat.element} renderOrder={3} />
-        <mesh ref={prism} geometry={geo.prism} material={mat.glass} position={[-0.55, 1.0, -1.5]} rotation={[0.2, 0.25, -0.1]} scale={0.95} />
+        <mesh ref={prism} geometry={geo.prism} material={mat.prism} position={[-0.72, 1.0, -1.45]} rotation={[0.16, 0.42, -0.12]}>
+          <lineSegments geometry={geo.prismEdge} material={mat.prismEdge} renderOrder={1} />
+        </mesh>
         <group ref={strips} position={[0, 0, -0.15]} rotation={[0.06, -0.05, 0]}>
           <mesh geometry={geo.stripA} material={mat.film} renderOrder={1} />
           <mesh geometry={geo.stripB} material={mat.film} renderOrder={1} />

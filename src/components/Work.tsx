@@ -24,18 +24,18 @@ export function Work() {
   const watch = (p: Project) => openFilm({ title: p.title, src: p.full, poster: p.poster });
 
   return (
-    <section id="work" aria-labelledby="work-title" className="work relative z-10 px-5 pt-24 pb-24 md:px-10 md:pt-28 md:pb-32">
+    <section id="work" aria-labelledby="work-title" className="work relative z-10 px-5 pt-12 pb-24 md:px-10 md:pt-16 md:pb-32">
       <div className="mx-auto max-w-[1600px]">
         <div className="mb-6 flex flex-col gap-5 md:mb-8 md:flex-row md:items-end md:justify-between">
           <h2 id="work-title" className="text-[32px] leading-tight font-medium tracking-tight text-forest md:text-[44px]">Selected work</h2>
-          <div role="group" aria-label="Filter projects" className="-mx-5 flex gap-2 overflow-x-auto px-5 py-1 [scrollbar-width:none] md:mx-0 md:px-1">
+          <div role="group" aria-label="Filter projects" className="flex flex-wrap gap-1.5 md:gap-2">
             {filters.map((f) => (
               <button
                 key={f}
                 type="button"
                 aria-pressed={f === filter}
                 onClick={() => choose(f)}
-                className={`btn shrink-0 px-4 text-[15px] ${f === filter ? "btn-primary" : "text-ink ring-1 ring-cream ring-inset hover:bg-pale"}`}
+                className={`btn min-w-11 px-2.5 text-sm md:px-4 md:text-[15px] ${f === filter ? "btn-primary" : "text-ink ring-1 ring-cream ring-inset hover:bg-pale"}`}
               >
                 {f}
               </button>

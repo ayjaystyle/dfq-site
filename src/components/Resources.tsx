@@ -12,7 +12,7 @@ export function Resources({ as: Heading = "h2" }: { as?: "h1" | "h2" }) {
   const rest = resources.filter((r) => !r.lead);
 
   return (
-    <section id="resources" aria-labelledby="resources-title" className="scroll-mt-8 px-5 pt-16 pb-16 md:px-10 md:pt-20 md:pb-24">
+    <section id="resources" aria-labelledby="resources-title" className="px-5 pt-12 pb-16 md:px-10 md:pt-16 md:pb-24">
       <div className="mx-auto max-w-[1600px]">
         <Heading id="resources-title" className="mb-6 text-[32px] leading-tight font-medium tracking-tight text-forest md:mb-8 md:text-[44px]">Resources</Heading>
         <div className={`grid gap-4 ${lead && rest.length ? "lg:grid-cols-[1.5fr_1fr]" : ""}`}>

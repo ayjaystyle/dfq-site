@@ -30,12 +30,19 @@ The full site layout is built and working with stand-in artwork. It is waiting f
 - The page gradient and wordmark are also painted into the 3D scene so the prism can bend the letters. If the hero gradient or `.hero-word` colour changes, check `Backdrop` in `LensScene.tsx`.
 - Blades are full 16:9 frames that are moved and clipped, never resized. JS springs `--o` and `--c`; CSS does the layout.
 - Reduced motion: one-screen hero, no fly-through, no idle movement. No WebGL: `public/images/lens-still.webp` stands in.
-- `unslop` and `taste-skill` were reviewed and both rated CAUTION. Neither is installed. Their rules were read and applied by hand; the brief wins where they differ.
+- **Skills:** `unslop` is installed in `.claude/skills/unslop`, copied unchanged from github.com/heydamir/unslop at commit 7b01aa9 (rated CAUTION, CC BY 4.0). Ayjay approved it **for design reviews only**. `taste-skill` was reviewed and left out on Ayjay's decision.
+- `globals.css` tells Tailwind to skip `.claude` and `docs`; otherwise the example class names in the skill's docs end up in the site's CSS.
+- The fixed header is 72px. `scroll-padding-top` on `html` keeps links and keyboard focus clear of it. Section headings sit 64px below it on desktop, 48px on phones.
+- The hero prism is a thin clear plate with hairline edges (`mat.prism`, `geo.prismEdge` in `LensScene.tsx`). If the 3D scene changes, `lens-still.webp` and `opengraph-image.jpg` need recapturing too.
 
 ## Checked
-Build, types, filters, hover, film window, focus return, email copy, links, 44px touch targets, no sideways scroll from 320 to 1920px, reduced motion, no-WebGL fallback.
+Screenshots are in `docs/screenshots/`. Build, types, filters, hover, film window, focus return, email copy, links, 44px touch targets, no sideways scroll from 320 to 1920px, reduced motion, no-WebGL fallback.
 
 **Not checked:** frame rate on real devices. The build machine has no graphics card.
+
+## Design review (unslop, 2026-12-24)
+Result: light slop, so only small fixes were made: even spacing of social links, "Write an email" lined up with the pill on phones, round "All" pill on phones. Kept because the brief asks for them: pulsing dot, springs, 600ms shine sweeps, gradients, pill buttons.
+Open suggestion: "Film breakdown" under "LAST FERRY Breakdown" repeats the title.
 
 ## What to do next
 1. Get the original `.mp4` files for the six films and the showreel. Originals and full encodes go in `raw/` and `dist-media/`, which git ignores.

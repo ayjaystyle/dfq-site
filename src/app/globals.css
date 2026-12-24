@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source not "../../.claude"; /* skill docs quote class names as examples */
+@source not "../../docs";
 
 @theme {
   --color-*: initial;
@@ -22,6 +24,7 @@
 
 @layer base {
   html {
+    scroll-padding-top: 72px; /* the fixed header, so nothing lands or takes focus beneath it */
     background: var(--color-offwhite);
     color: var(--color-ink);
     -webkit-font-smoothing: antialiased;
@@ -122,8 +125,13 @@ html.lenis, html.lenis body { height: auto; }
 .hero-track { height: 260svh; }
 .hero-track[data-static="true"] { height: 100svh; }
 /* The work rises into the open iris, so the pass never ends on an empty screen. */
-.work { margin-top: -56svh; }
+.work { margin-top: -50svh; }
 .hero-track[data-static="true"] + .work { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) {
+  /* Right from first paint, so links to #work and #resources land where they should. */
+  .hero-track { height: 100svh; }
+  .hero-track + .work { margin-top: 0; }
+}
 /* When the hero does not end inside the lens, it ends on mint. Ease that into the page. */
 .hero-track[data-static="true"] + section { background: linear-gradient(to bottom, var(--color-mint), var(--color-offwhite) 220px); }
 

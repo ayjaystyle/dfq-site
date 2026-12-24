@@ -38,6 +38,11 @@ export function Hero() {
   // Without the pass through the lens, the hero is a single screen.
   const isStatic = reduced || mode === "still";
 
+  // Falling back to the still shortens the page, so take a linked visitor to their section again.
+  useEffect(() => {
+    if (mode === "still" && window.location.hash.length > 1) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, [mode]);
+
   const { scrollYProgress } = useScroll({ target: track, offset: ["start start", "end end"] });
   useMotionValueEvent(scrollYProgress, "change", (p) => heroProgress.set(isStatic ? (window.scrollY > window.innerHeight * 0.7 ? 1 : 0) : p));
   useEffect(() => {
