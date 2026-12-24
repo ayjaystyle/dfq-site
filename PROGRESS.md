@@ -4,7 +4,7 @@
 A proof-of-work portfolio website for Ayjay (@ayjaystyle): AI filmmaking and motion graphics.
 
 ## Status (2026-12-24)
-All 20 real films play on the site. Play Reel still has no showreel behind it. The site is live at https://dfq-site.vercel.app (no login needed).
+All 18 real films play on the site. Play Reel still has no showreel behind it. The site is live at https://dfq-site.vercel.app (no login needed).
 
 ## Run it
 `npm install`, then `npm run dev`. Before pushing: `npm run build`.
@@ -37,8 +37,8 @@ All 20 real films play on the site. Play Reel still has no showreel behind it. T
 - The glass block and front optic are custom shaders, not `MeshPhysicalMaterial`: the standard material does not trace light inside a solid, so the block looked like a flat slab. The focus ring does use the standard one (transmission 0.88, ior 1.5, thickness 0.8).
 - Render resolution runs up to 2x and drops to 1.5x, then 1.25x, on slow devices.
 - Blades are full 16:9 frames that are moved and clipped, never resized. JS springs `--o` and `--c`; CSS does the layout.
-- A filter fills up to five blades from everything that matches, then lists the rest under More work. With the five main films alone, "Motion & 3D" would leave one blade. Portrait films are never blades.
-- **Labels (Ayjay's rules):** every Cuddler.ai film is "Paid Partnership". Ayjay is no longer an AdaL Ambassador: never add that label or wording. RUSH is "Solo". AdaL stays in the brand marquee.
+- A filter fills up to five blades from everything that matches, then lists the rest under More work. With the five main films alone, "Motion & 3D" would leave one blade. Portrait films are never blades. Removed at Ayjay's request on 2026-12-24: DOPE AI Challenge and 45s Weekend Cartoon.
+- **Labels (Ayjay's rules):** every Cuddler.ai film is "Paid Partnership". Ayjay is no longer an AdaL Ambassador: never add that label or wording. RUSH is "Solo". askDodo is "Paid Partnership". AdaL stays in the brand marquee.
 - **Full films stream from X** (`video.twimg.com`). X returns 403 when a request names another site as its source, and `<video>` has no `referrerPolicy`, so `layout.tsx` sets `referrer: "same-origin"` for the whole page. Remove that and every film breaks. X can also change this or drop a file at any time; the player then shows a message and an X link.
 - Loops are 6 s and muted, 1280 wide for the five main films and 960 or less for the rest. Each poster is the first frame of its loop, so nothing jumps when it starts. X's own thumbnails were nearly black for three films.
 - The marquee keeps three sets of logos, the middle one real. While a logo has keyboard focus the loop does not wrap, or the focused logo would leave the screen.
@@ -68,4 +68,3 @@ Open suggestion: "Film breakdown" under "LAST FERRY Breakdown" repeats the title
 2. Ask Ayjay about RUSH: the film has an "adal" logo burned into the picture, also visible in its loop. A clean export would replace it.
 3. Move the full films to Cloudflare R2, so they do not depend on X. Some are heavy for phones (up to 84 MB, 4K); encode 1080p versions then. Originals go in `raw/`, encodes in `dist-media/`; git ignores both.
 4. Test on a real laptop and phone: hero speed first, then the marquee and the films. If the hero is slow, first lower the bounce count in `blockMaterial`, then the top render resolution.
-5. `src/components/Plate.tsx` (the old drawn art) is unused. Delete it once Ayjay agrees.
