@@ -44,6 +44,7 @@ All 18 real films play on the site. Play Reel still has no showreel behind it. T
 - The marquee keeps three sets of logos, the middle one real. While a logo has keyboard focus the loop does not wrap, or the focused logo would leave the screen.
 - **End card:** Concept B wins where it differs from `unslop` (uppercase mono labels, italic headline). The brand chips at the top of that mockup were left out, because the logo marquee already does that job. "Typical reply < 24h" and "Open for 2027 bookings" are Ayjay's own claims: update them when they change.
 - The page fades to `--dusk`, and `.endcard` starts from the same colour, so there is no seam. Change both together.
+- **The end card must look right before everything has loaded**, because #contact links land straight on it. Its font is preloaded, and in a wider backup font the headline wraps instead of reaching the card. The art loads eagerly over a CSS copy of its gradient. A small script in `layout.tsx` sets the Kano clock before React starts.
 - The filmstrip is a set of radio buttons, so arrow keys work. The playhead uses Ayjay's spring curve; longer jumps use a softer one, because overshoot grows with distance and would leave the strip.
 - `Colorion` and `Kinetics` effects are written from their names and Ayjay's descriptions, not from the originals.
 - Reduced motion: one-screen hero, no fly-through, no idle movement. No WebGL: `public/images/lens-still.webp` stands in.

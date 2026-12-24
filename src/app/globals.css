@@ -324,15 +324,20 @@ html.lenis, html.lenis body { height: auto; }
 
 .endcard-title {
   font-family: var(--font-serif);
-  font-size: min(11.3cqw, 112px); /* one line, across the width of the email bar */
+  font-size: clamp(56px, 10.6cqw, 104px);
   line-height: 1;
   letter-spacing: -0.035em;
-  text-wrap: nowrap;
 }
+/* One line in Instrument Serif. In a wider backup font the second half drops below,
+   so it can never reach the card. */
+.endcard-title > * { white-space: nowrap; }
 @container (max-width: 559px) {
   .endcard-title { font-size: min(19.5cqw, 96px); line-height: 0.96; }
   .endcard-title > * { display: block; }
 }
+
+/* The same fade as the artwork, there from first paint. */
+.slate-art { background: linear-gradient(to bottom, var(--color-offwhite) 16%, var(--color-mint) 62%); }
 
 .filmstrip {
   --gap: 12px;

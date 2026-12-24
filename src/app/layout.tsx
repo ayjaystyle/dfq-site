@@ -6,8 +6,11 @@ import "./globals.css";
 const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk", display: "swap" });
 const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
-// Only the end card headline uses it, far down the page, so it is not preloaded.
-const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-instrument", display: "swap", preload: false });
+// Preloaded although it is far down the page: links to #contact land straight on it.
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-instrument", display: "swap" });
+
+// The page is built ahead of time, so only the browser knows the time. Runs before React does.
+const kanoClock = `for(const t of document.querySelectorAll("[data-kano]"))t.textContent=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit"}).format()`;
 
 export const metadata: Metadata = {
   title: { default: "Ayjay, creative director for AI video and motion graphics", template: "%s | Ayjay" },
@@ -25,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable} ${serif.variable}`}>
       <body>
         <Providers>{children}</Providers>
+        <script dangerouslySetInnerHTML={{ __html: kanoClock }} />
       </body>
     </html>
   );

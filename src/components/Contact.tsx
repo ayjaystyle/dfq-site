@@ -28,7 +28,7 @@ export function Contact() {
               24FPS · OPEN FOR 2027 BOOKINGS
             </p>
             <h2 id="contact-title" className="endcard-title mt-5 text-ink">
-              <span>Have a film </span>
+              <span>Have a film</span>{" "}
               <em className="text-forest">worth making?</em>
             </h2>
             <EmailStage subject={subject} />
@@ -171,8 +171,8 @@ function SlateCard() {
   return (
     <Tilt>
       <div className="overflow-hidden rounded-3xl border border-cream bg-offwhite shadow-[0_24px_48px_-28px_rgb(13_37_15/0.4)]">
-        <div className="relative aspect-[5/2] border-b border-cream">
-          <Image src="/images/ayjay-banner-art.webp" alt="Ayjay's character: white hair, in profile" fill unoptimized className="pointer-events-none object-cover object-right" />
+        <div className="slate-art relative aspect-[5/2] border-b border-cream">
+          <Image src="/images/ayjay-banner-art.webp" alt="Ayjay's character: white hair, in profile" fill unoptimized loading="eager" className="pointer-events-none object-cover object-right" />
           <span className="absolute top-4 left-4 rounded-full border border-cream bg-offwhite px-3 py-1 font-mono text-xs tracking-[0.06em] text-ink">ROLL 04 · 24FPS</span>
         </div>
         <div className="p-5 md:p-6">
@@ -222,7 +222,7 @@ function Tilt({ children }: { children: ReactNode }) {
 const kano = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit" });
 
 function KanoClock() {
-  // Filled in after load: the server's minute may already be over.
+  // A small script in layout.tsx fills this in before React starts, so it never shows dashes.
   const [time, setTime] = useState("--:--");
 
   useEffect(() => {
@@ -246,5 +246,5 @@ function KanoClock() {
     };
   }, []);
 
-  return <p className="font-mono text-[13px] whitespace-nowrap text-olive tabular-nums">KANO · <time>{time}</time> WAT</p>;
+  return <p className="font-mono text-[13px] whitespace-nowrap text-olive tabular-nums">KANO · <time data-kano suppressHydrationWarning>{time}</time> WAT</p>;
 }
