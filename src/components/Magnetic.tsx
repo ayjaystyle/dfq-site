@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useMotionValue, useSpring } from "motion/react";
+import { useMotionValue, useSpring } from "motion/react";
+import * as m from "motion/react-m";
 import type { PointerEvent, ReactNode } from "react";
 import { SPRING } from "@/lib/hero";
 import { useCalm } from "@/lib/useCalm";
@@ -27,7 +28,7 @@ export function Magnetic({ children, strength = 0.28 }: { children: ReactNode; s
   // The outer box stays still so the pull is measured from a fixed centre.
   return (
     <div onPointerMove={move} onPointerLeave={reset} className="-m-4 p-4">
-      <motion.div style={{ x, y }}>{children}</motion.div>
+      <m.div style={{ x, y }}>{children}</m.div>
     </div>
   );
 }

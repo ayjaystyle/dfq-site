@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./first-screen.css";
 @source not "../../.claude"; /* skill docs quote class names as examples */
 @source not "../../docs";
 
@@ -25,6 +26,7 @@
 
 @layer base {
   html {
+    scroll-behavior: smooth; /* links glide; the wheel, touch and zoom are left to the browser */
     scroll-padding-top: 72px; /* the fixed header, so nothing lands or takes focus beneath it */
     background: var(--color-offwhite);
     color: var(--color-ink);
@@ -46,9 +48,6 @@
     box-shadow: 0 0 0 2px var(--color-offwhite), 0 0 0 4px var(--color-forest);
   }
 }
-
-html.lenis, html.lenis body { height: auto; }
-.lenis.lenis-stopped { overflow: hidden; }
 
 /* Component styles sit in a layer so utility classes can adjust them. */
 @layer components {
@@ -148,6 +147,18 @@ html.lenis, html.lenis body { height: auto; }
   letter-spacing: 0.034em;
   color: #b7dec8;
 }
+
+/* Same place and size as the lens in LensScene.tsx, so the 3D can fade in over it unseen. */
+.lens-still { transform-origin: 52.4% 51.1%; overflow: clip; }
+.lens-still[data-covered="true"] { visibility: hidden; transition: visibility 0s 600ms; }
+.lens-still img { position: absolute; top: 50%; left: 50%; max-width: none; height: 100svh; width: auto; aspect-ratio: 16 / 9; transform: translate(-50%, -50%); }
+@media (max-height: 479px) { .lens-still img { height: 90svh; } }
+@media (max-aspect-ratio: 19/20) {
+  .lens-still { transform-origin: 50% 46.8%; }
+  .lens-still img { top: calc(46.83svh - 38.7vw); left: 0; width: 100vw; height: 100vw; aspect-ratio: 1; transform: none; }
+}
+/* While a resize settles, the old picture stretches with the page. */
+.lens-view canvas { display: block; width: 100% !important; height: 100% !important; }
 
 .live-dot { position: relative; width: 12px; height: 12px; border-radius: 50%; background: #22c55e; }
 .live-dot::after {
@@ -283,9 +294,8 @@ html.lenis, html.lenis body { height: auto; }
   border: 1px solid var(--color-cream);
   border-radius: 24px;
   background: linear-gradient(120deg, rgb(252 255 244 / 0.82), rgb(212 242 221 / 0.5) 50%, rgb(252 255 244 / 0.82));
-  backdrop-filter: blur(14px);
   cursor: grab;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
 }
 .brands-panel[data-dragging] { cursor: grabbing; }
@@ -368,7 +378,7 @@ html.lenis, html.lenis body { height: auto; }
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--gap);
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
 }
 .filmstrip-frame {
@@ -513,6 +523,7 @@ dialog.film[open] { animation: film-in 180ms var(--ease-out); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;

@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useMotionValueEvent, useScroll, useTransform } from "motion/react";
+import { useMotionValueEvent, useScroll, useTransform } from "motion/react";
+import * as m from "motion/react-m";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Component, useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
@@ -8,35 +9,30 @@ import { site } from "@/data/site";
 import { heroProgress, orbit } from "@/lib/hero";
 import { Play } from "./Icons";
 import { Magnetic } from "./Magnetic";
-import { useFilm } from "./Providers";
+import { useFilm, useFilmOpen } from "./Providers";
 import { useCalm } from "@/lib/useCalm";
 // Imported, not linked by path, so a new version gets a new address and no cache serves the old one.
 import figure from "../../public/images/ayjay-cutout.webp";
-import lensStill from "../../public/images/lens-still.webp";
+import still from "../../public/images/lens-still.avif";
+import stillWebp from "../../public/images/lens-still.webp";
+import tall from "../../public/images/lens-still-tall.avif";
+import tallWebp from "../../public/images/lens-still-tall.webp";
 
+// three.js arrives in its own file, after the page is up. Until then the still stands in.
 const LensScene = dynamic(() => import("./LensScene"), { ssr: false });
 
-type Mode = "pending" | "3d" | "still";
-
-function hasWebGL() {
-  try {
-    return !!document.createElement("canvas").getContext("webgl2");
-  } catch {
-    return false;
-  }
-}
+/** Views this narrow get the square crop of the still, as in globals.css. */
+const TALL = "(max-aspect-ratio: 19/20)";
 
 export function Hero() {
   const reduced = useCalm();
   const openFilm = useFilm();
+  const filmOpen = useFilmOpen();
   const track = useRef<HTMLElement>(null);
   const word = useRef<HTMLHeadingElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
-  const [mode, setMode] = useState<Mode>("pending");
+  const [mode, setMode] = useState<"3d" | "still">("3d");
   const [ready, setReady] = useState(false);
-  const [inView, setInView] = useState(true);
-
-  useEffect(() => setMode(hasWebGL() ? "3d" : "still"), []);
 
   // Without the pass through the lens, the hero is a single screen.
   const isStatic = reduced || mode === "still";
@@ -58,22 +54,17 @@ export function Hero() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [isStatic, scrollYProgress]);
 
-  useEffect(() => {
-    const node = track.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
   const hud = useTransform(heroProgress, [0, 0.12], [1, 0]);
   // Matches the light at the end of the barrel, in case the browser drops part of the canvas.
   const arrived = useTransform(heroProgress, [0.84, 0.86], [0, 1]);
+  // If someone scrolls before the 3D is ready, the still moves closer in its place.
+  const nearer = useTransform(heroProgress, (p) => Math.exp(p * 3.4));
   const hudEvents = useTransform(heroProgress, (p) => (p > 0.1 ? "none" : "auto"));
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("a,button")) return;
+    if (e.button !== 0 || !e.isPrimary || (e.target as HTMLElement).closest("a,button")) return;
     drag.current = { x: e.clientX, y: e.clientY };
+    orbit.held = true;
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
@@ -89,6 +80,7 @@ export function Hero() {
   };
   const up = () => {
     drag.current = null;
+    orbit.held = false;
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget) return;
@@ -105,8 +97,11 @@ export function Hero() {
 
   return (
     <section id="top" ref={track} className="hero-track relative" data-static={isStatic}>
+      {/* React moves these to the head, so the still is asked for before any script. */}
+      <link rel="preload" as="image" type="image/avif" href={tall.src} media={TALL} fetchPriority="high" />
+      <link rel="preload" as="image" type="image/avif" href={still.src} media={`not all and ${TALL}`} fetchPriority="high" />
       <div
-        className="stage-light sticky top-0 h-svh cursor-grab touch-pan-y overflow-hidden select-none active:cursor-grabbing focus-visible:shadow-[inset_0_0_0_4px_#153817]"
+        className="stage-light sticky top-0 h-svh cursor-grab touch-pan-y touch-pinch-zoom overflow-hidden select-none active:cursor-grabbing focus-visible:shadow-[inset_0_0_0_4px_#153817]"
         tabIndex={0}
         role="group"
         aria-label="3D cinema lens. Drag, or use the left and right arrow keys, to turn it."
@@ -118,22 +113,29 @@ export function Hero() {
       >
         <h1 ref={word} className="hero-word absolute inset-x-0 top-[27%] -translate-y-1/2 landscape:top-[41.2%] landscape:translate-x-[2vw] text-center font-semibold whitespace-nowrap">AYJAY</h1>
 
-        {!isStatic && <motion.div aria-hidden style={{ opacity: arrived }} className="absolute inset-0 bg-offwhite" />}
+        <m.div aria-hidden className="lens-still pointer-events-none absolute inset-0" data-covered={ready && mode === "3d"} style={{ scale: isStatic ? 1 : nearer }}>
+          <picture>
+            <source media={TALL} type="image/avif" srcSet={tall.src} />
+            <source media={TALL} type="image/webp" srcSet={tallWebp.src} />
+            <source type="image/avif" srcSet={still.src} />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={stillWebp.src} alt="" width={1600} height={900} fetchPriority="high" decoding="async" draggable={false} />
+          </picture>
+        </m.div>
+
+        {!isStatic && <m.div aria-hidden style={{ opacity: arrived }} className="absolute inset-0 bg-offwhite" />}
 
         {mode === "3d" && (
           <SceneBoundary onError={onLost}>
-            <div className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-100" : "opacity-0"}`} aria-hidden>
-              <LensScene word={word} active={inView} reduced={reduced} onReady={onReady} onLost={onLost} />
+            <div className={`pointer-events-none absolute inset-0 transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`} aria-hidden>
+              <LensScene word={word} reduced={reduced} hold={filmOpen} onReady={onReady} onLost={onLost} />
             </div>
           </SceneBoundary>
-        )}
-        {mode === "still" && (
-          <Image src={lensStill} alt="" fill sizes="100vw" className="pointer-events-none object-contain portrait:scale-[1.75]" />
         )}
 
         {isStatic && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/5 bg-linear-to-t from-mint to-transparent" />}
 
-        <motion.div style={{ opacity: hud, pointerEvents: hudEvents }} className="absolute inset-x-0 bottom-0 grid grid-cols-[1fr_auto] items-end gap-4 px-5 pb-6 text-ink/85 md:grid-cols-[1fr_auto_1fr] md:px-12 md:pb-10">
+        <m.div style={{ opacity: hud, pointerEvents: hudEvents }} className="absolute inset-x-0 bottom-0 grid grid-cols-[1fr_auto] items-end gap-4 px-5 pb-6 text-ink/85 md:grid-cols-[1fr_auto_1fr] md:px-12 md:pb-10">
           <div className="fps-plate w-[193px] self-end md:mb-[17px]">
             <Image src={figure} alt="Ayjay's avatar, a white-haired figure in a green jacket" sizes="96px" loading="eager" />
             <span className="ml-[90px] flex flex-1 items-center gap-2.5 border-l-[1.5px] border-[rgb(255_255_255/0.72)] pl-[17px] md:text-lg">
@@ -163,7 +165,7 @@ export function Hero() {
               </button>
             </Magnetic>
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </section>
   );

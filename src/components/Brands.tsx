@@ -1,6 +1,5 @@
 "use client";
 
-import { useAnimationFrame } from "motion/react";
 import { useEffect, useRef } from "react";
 import { brands, type Brand } from "@/data/brands";
 import { useCalm } from "@/lib/useCalm";
@@ -15,7 +14,9 @@ export function Brands() {
   const panel = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLUListElement>(null);
   // Everything the loop reads. `v` is px per second, positive to the right.
-  const s = useRef({ x: 0, v: 0, width: 0, visible: false, hovered: false, focused: false, dragging: false, moved: 0, lastX: 0, lastT: 0, restUntil: 0 }).current;
+  const s = useRef({ x: 0, v: 0, width: 0, hovered: false, focused: false, dragging: false, moved: 0, lastX: 0, lastT: 0, restUntil: 0 }).current;
+
+  const step = useRef<(delta: number) => void>(() => {});
 
   useEffect(() => {
     const node = panel.current!;
@@ -24,7 +25,20 @@ export function Brands() {
     measure();
     const resize = new ResizeObserver(measure);
     resize.observe(list);
-    const view = new IntersectionObserver(([entry]) => { s.visible = entry.isIntersecting; });
+    // The marquee asks for frames only while it can be seen.
+    let request = 0;
+    let last = 0;
+    const tick = (now: number) => {
+      request = requestAnimationFrame(tick);
+      step.current(now - last);
+      last = now;
+    };
+    const view = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(request);
+      if (!entry.isIntersecting) return;
+      last = performance.now();
+      request = requestAnimationFrame(tick);
+    });
     view.observe(node);
     // Sideways trackpad swipes. Not passive, or the browser would also go back a page.
     const wheel = (e: WheelEvent) => {
@@ -38,12 +52,13 @@ export function Brands() {
     return () => {
       resize.disconnect();
       view.disconnect();
+      cancelAnimationFrame(request);
       node.removeEventListener("wheel", wheel);
     };
   }, [s]);
 
-  useAnimationFrame((_, delta) => {
-    if (!s.visible || !s.width || !track.current) return;
+  step.current = (delta) => {
+    if (!s.width || !track.current) return;
     if (!s.dragging) {
       const paused = reduced || s.hovered || s.focused || performance.now() < s.restUntil;
       const target = paused ? 0 : -DRIFT;
@@ -54,7 +69,7 @@ export function Brands() {
     // Keep the real set nearest the view. Wrapping would swap a focused logo for its copy.
     if (!s.focused) s.x = (s.x % s.width) - (s.x % s.width > 0 ? 2 : 1) * s.width;
     track.current.style.transform = `translate3d(${s.x}px,0,0)`;
-  });
+  };
 
   const down = (e: React.PointerEvent) => {
     if (e.button !== 0) return;

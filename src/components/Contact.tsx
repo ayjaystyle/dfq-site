@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { motion, useMotionValue, useSpring } from "motion/react";
+import { useMotionValue, useSpring } from "motion/react";
+import * as m from "motion/react-m";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { site } from "@/data/site";
 import { SPRING } from "@/lib/hero";
@@ -172,7 +173,7 @@ function SlateCard() {
     <Tilt>
       <div className="overflow-hidden rounded-3xl border border-cream bg-offwhite shadow-[0_24px_48px_-28px_rgb(13_37_15/0.4)]">
         <div className="slate-art relative aspect-[5/2] border-b border-cream">
-          <Image src="/images/ayjay-banner-art.webp" alt="Ayjay's character: white hair, in profile" fill unoptimized loading="eager" className="pointer-events-none object-cover object-right" />
+          <Image src="/images/ayjay-banner-art.webp" alt="Ayjay's character: white hair, in profile" fill unoptimized loading="eager" fetchPriority="low" className="pointer-events-none object-cover object-right" />
           <span className="absolute top-4 left-4 rounded-full border border-cream bg-offwhite px-3 py-1 font-mono text-xs tracking-[0.06em] text-ink">ROLL 04 · 24FPS</span>
         </div>
         <div className="p-5 md:p-6">
@@ -214,7 +215,7 @@ function Tilt({ children }: { children: ReactNode }) {
   // The outer box stays still, so the lean is measured from a fixed shape.
   return (
     <div onPointerMove={move} onPointerLeave={() => { tx.set(0); ty.set(0); }} className="w-full max-w-[520px] [perspective:1100px] lg:-rotate-[1.5deg] lg:justify-self-end">
-      <motion.div style={{ rotateX, rotateY }}>{children}</motion.div>
+      <m.div style={{ rotateX, rotateY }}>{children}</m.div>
     </div>
   );
 }

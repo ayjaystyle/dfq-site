@@ -32,7 +32,6 @@ export function FilmDialog({ film, onClose }: { film: Film; onClose: () => void 
       ref={ref}
       className="film"
       aria-label={film.title}
-      data-lenis-prevent
       onCancel={(e) => {
         e.preventDefault();
         onClose();

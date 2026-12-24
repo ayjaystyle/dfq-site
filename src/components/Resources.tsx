@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useMotionValue, useSpring } from "motion/react";
+import { useMotionValue, useSpring } from "motion/react";
+import * as m from "motion/react-m";
 import type { PointerEvent, ReactNode } from "react";
 import { resources, type Resource } from "@/data/resources";
 import { SPRING } from "@/lib/hero";
@@ -79,7 +80,7 @@ function Tilt({ children }: { children: ReactNode }) {
 
   return (
     <div onPointerMove={move} onPointerLeave={() => { tx.set(0); ty.set(0); }} className="h-full [perspective:1200px]">
-      <motion.div className="h-full" style={{ rotateX, rotateY }}>{children}</motion.div>
+      <m.div className="h-full" style={{ rotateX, rotateY }}>{children}</m.div>
     </div>
   );
 }

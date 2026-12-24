@@ -84,3 +84,5 @@ export function buildStudio(gl: THREE.WebGLRenderer) {
     },
   };
 }
+
+export type Studio = ReturnType<typeof buildStudio>;

@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useMotionValueEvent, useTransform } from "motion/react";
+import { useMotionValueEvent, useTransform } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { useState } from "react";
 import { heroProgress } from "@/lib/hero";
@@ -18,7 +19,7 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
   });
 
   return (
-    <motion.header
+    <m.header
       style={overHero ? { opacity } : undefined}
       className={`fixed inset-x-0 top-0 z-40 focus-within:opacity-100! ${solid ? "bg-offwhite" : ""} ${away ? "pointer-events-none" : ""}`}
     >
@@ -32,6 +33,6 @@ export function Header({ overHero = false }: { overHero?: boolean }) {
           <Link href="/#contact" className="btn pill-streak md:min-h-[51px] md:min-w-[171px] md:text-xl md:font-normal"><span>Contact</span></Link>
         </div>
       </nav>
-    </motion.header>
+    </m.header>
   );
 }

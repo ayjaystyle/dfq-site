@@ -204,24 +204,15 @@ export function opticMaterial(cube: THREE.Texture, aperture: number) {
  * facets show through the front.
  */
 export function blockMaterial(cube: THREE.Texture, half: THREE.Vector3, cut: number) {
-  const planes: THREE.Vector4[] = [];
-  const add = (x: number, y: number, z: number) => {
-    const n = new THREE.Vector3(x, y, z);
-    const count = Math.abs(x) + Math.abs(y) + Math.abs(z);
-    const reach = Math.abs(x) * half.x + Math.abs(y) * half.y + Math.abs(z) * half.z - (count - 1) * cut;
-    const length = n.length();
-    n.divideScalar(length);
-    planes.push(new THREE.Vector4(n.x, n.y, n.z, reach / length));
-  };
-  for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) add(x, y, z);
   return new THREE.ShaderMaterial({
     uniforms: {
       uCube: { value: cube },
       uPage: { value: null as THREE.Texture | null },
-      uPlanes: { value: planes },
       uTint: { value: color("#a9d9c0") },
       uView: { value: new THREE.Matrix4() },
       uHalf: { value: half },
+      uCut: { value: cut },
+      uBounces: { value: 6 },
       uTilt: { value: new THREE.Vector2() },
     },
     vertexShader: localView,
@@ -232,12 +223,50 @@ export function blockMaterial(cube: THREE.Texture, half: THREE.Vector3, cut: num
       uniform mat4 modelMatrix;
       uniform samplerCube uCube;
       uniform sampler2D uPage;
-      uniform vec4 uPlanes[${planes.length}];
       uniform vec3 uTint;
       uniform mat4 uView;
       uniform vec3 uHalf;
       uniform vec2 uTilt;
+      uniform float uCut, uBounces;
       const float IOR = 1.52;
+      const float R2 = 0.70710678;
+      const float R3 = 0.57735027;
+
+      // The block has 26 faces, but they come in mirrored pairs along 13 axes: 3 flat sides,
+      // 6 bevels and 4 corners. Each group is one vector, so no loop over the planes is needed.
+      vec4 corners(vec3 v) { return vec4(v.x + v.y + v.z, v.x + v.y - v.z, v.x - v.y + v.z, -v.x + v.y + v.z); }
+      float least(vec3 v) { return min(v.x, min(v.y, v.z)); }
+      float least(vec4 v) { return min(min(v.x, v.y), min(v.z, v.w)); }
+      vec3 pick(vec3 v, float m) { return v.x == m ? vec3(1.0, 0.0, 0.0) : v.y == m ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0); }
+
+      // Distance from p along d to the way out, and the face it leaves by.
+      float leave(vec3 p, vec3 d, vec3 bevel, float corner, out vec3 face) {
+        vec3 da = d + d.yzx, db = d - d.yzx;
+        vec4 dc = corners(d);
+        vec3 t1 = (uHalf - sign(d) * p) / max(abs(d), 1e-4);
+        vec3 t2 = (bevel - sign(da) * (p + p.yzx)) / max(abs(da), 1e-4);
+        vec3 t3 = (bevel - sign(db) * (p - p.yzx)) / max(abs(db), 1e-4);
+        vec4 t4 = (vec4(corner) - sign(dc) * corners(p)) / max(abs(dc), 1e-4);
+        float m1 = least(t1), m2 = least(t2), m3 = least(t3), m4 = least(t4);
+        float t = min(min(m1, m2), min(m3, m4));
+        if (t == m1) face = pick(t1, m1);
+        else if (t == m2) { vec3 k = pick(t2, m2); face = (k + k.zxy) * R2; }
+        else if (t == m3) { vec3 k = pick(t3, m3); face = (k - k.zxy) * R2; }
+        else face = (t4.x == m4 ? vec3(1.0) : t4.y == m4 ? vec3(1.0, 1.0, -1.0) : t4.z == m4 ? vec3(1.0, -1.0, 1.0) : vec3(-1.0, 1.0, 1.0)) * R3;
+        if (dot(face, d) < 0.0) face = -face;
+        return max(t, 0.0);
+      }
+
+      // Distance from p to the nearest other face. With "slant" it is measured along the face p is on.
+      float toEdge(vec3 p, vec3 face, vec3 bevel, float corner, float slant) {
+        vec3 a1 = abs(face), a2 = abs(face + face.yzx) * R2, a3 = abs(face - face.yzx) * R2;
+        vec4 a4 = abs(corners(face)) * R3;
+        vec3 e1 = (uHalf - abs(p)) / mix(vec3(1.0), sqrt(max(1.0 - a1 * a1, 1e-6)), slant) + step(0.999, a1) * 1e3;
+        vec3 e2 = (bevel - abs(p + p.yzx)) * R2 / mix(vec3(1.0), sqrt(max(1.0 - a2 * a2, 1e-6)), slant) + step(0.999, a2) * 1e3;
+        vec3 e3 = (bevel - abs(p - p.yzx)) * R2 / mix(vec3(1.0), sqrt(max(1.0 - a3 * a3, 1e-6)), slant) + step(0.999, a3) * 1e3;
+        vec4 e4 = (vec4(corner) - abs(corners(p))) * R3 / mix(vec4(1.0), sqrt(max(1.0 - a4 * a4, 1e-6)), slant) + step(0.999, a4) * 1e3;
+        return min(min(least(e1), least(e2)), min(least(e3), least(e4)));
+      }
 
       vec3 outside(vec3 p, vec3 d) {
         vec3 w = normalize(mat3(modelMatrix) * d);
@@ -274,24 +303,17 @@ export function blockMaterial(cube: THREE.Texture, half: THREE.Vector3, cut: num
         vec3 p = vPos;
         d = refract(d, n, 1.0 / IOR);
 
-        for (int bounce = 0; bounce < 6; bounce++) {
-          float t = 1e3;
-          vec3 face = n;
-          for (int i = 0; i < ${planes.length}; i++) {
-            float along = dot(uPlanes[i].xyz, d);
-            if (along > 1e-4) {
-              float s = (uPlanes[i].w - dot(uPlanes[i].xyz, p)) / along;
-              if (s < t) { t = max(s, 0.0); face = uPlanes[i].xyz; }
-            }
-          }
+        vec3 bevelReach = uHalf + uHalf.yzx - uCut;
+        float cornerReach = uHalf.x + uHalf.y + uHalf.z - 2.0 * uCut;
+        for (float bounce = 0.0; bounce < 6.0; bounce++) {
+          if (bounce >= uBounces) break;
+          vec3 face;
+          float t = leave(p, d, bevelReach, cornerReach, face);
           p += d * t;
           through *= pow(uTint, vec3(t * 0.18));
 
           // A cut edge catches light, inside as well as outside.
-          float near = 1e3;
-          for (int i = 0; i < ${planes.length}; i++) {
-            if (dot(uPlanes[i].xyz, face) < 0.999) near = min(near, uPlanes[i].w - dot(uPlanes[i].xyz, p));
-          }
+          float near = toEdge(p, face, bevelReach, cornerReach, 0.0);
           c += through * smoothstep(0.012, 0.0, near) * 0.13;
 
           vec3 o = refract(d, -face, IOR);
@@ -346,10 +368,7 @@ export function blockMaterial(cube: THREE.Texture, half: THREE.Vector3, cut: num
         c = mix(c, vec3(0.97, 1.0, 0.985), sheen * 0.85);
 
         // Where two polished planes meet there is a hairline of white, with a thin green line inside it.
-        float rim = 1e3;
-        for (int i = 0; i < ${planes.length}; i++) {
-          if (dot(uPlanes[i].xyz, n) < 0.999) rim = min(rim, (uPlanes[i].w - dot(uPlanes[i].xyz, vPos)) / sqrt(1.0 - pow(dot(uPlanes[i].xyz, n), 2.0)));
-        }
+        float rim = toEdge(vPos, n, bevelReach, cornerReach, 1.0);
         c = mix(c, uTint * vec3(0.42, 0.62, 0.52), smoothstep(0.034, 0.012, rim) * 0.42 * (1.0 - bevel));
         c = mix(c, vec3(1.0), smoothstep(0.013, 0.003, rim) * 0.7);
         c = max(c, uTint * 0.52);
@@ -366,42 +385,38 @@ export function blockMaterial(cube: THREE.Texture, half: THREE.Vector3, cut: num
  * lens foot) behind everything else. Rays are placed one by one, so none of them
  * can turn into a starburst.
  */
-export function floorMaterial() {
+const LAYOUT = /* glsl */ `
+  uniform vec4 uFrame; // width and height of the view, then the lens foot, in layout pixels
+  vec4 place(vec2 px) {
+    vec2 at = (px + uFrame.zw) / uFrame.xy;
+    return vec4(at.x * 2.0 - 1.0, 1.0 - at.y * 2.0, 0.99999, 1.0);
+  }
+`;
+
+/** Values both floor materials read. */
+export function floorUniforms() {
+  return { uStrength: { value: 1 }, uTime: { value: 0 }, uFrame: { value: new THREE.Vector4(1280, 720, 640, 540) }, uDrift: { value: 0 } };
+}
+export type FloorUniforms = ReturnType<typeof floorUniforms>;
+
+/** The pool of shadow and its ring. The quad covers only the area they reach. */
+export function floorMaterial(uniforms: FloorUniforms) {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     toneMapped: false,
-    uniforms: { uStrength: { value: 1 }, uTime: { value: 0 }, uFrame: { value: new THREE.Vector4(1280, 720, 640, 540) }, uDrift: { value: 0 } },
+    uniforms,
     vertexShader: /* glsl */ `
       varying vec2 vPx;
-      uniform vec4 uFrame;
+      ${LAYOUT}
       void main() {
-        // uFrame: width and height of the view, then the lens foot, in layout pixels.
-        vPx = vec2(uv.x * uFrame.x, (1.0 - uv.y) * uFrame.y) - uFrame.zw;
-        gl_Position = vec4(position.xy * 2.0, 0.99999, 1.0);
+        vPx = mix(vec2(-780.0, -280.0), vec2(780.0, 330.0), vec2(uv.x, 1.0 - uv.y));
+        gl_Position = place(vPx);
       }
     `,
     fragmentShader: /* glsl */ `
       varying vec2 vPx;
-      uniform float uStrength, uTime, uDrift;
-
-      // rgb: pearl core with gold on one side and cyan to violet on the other. a: cover.
-      vec4 ray(vec2 a, vec2 b, float w0, float w1, float power, float flip, float phase) {
-        vec2 ab = b - a;
-        float len = length(ab);
-        vec2 u = ab / len;
-        vec2 q = vPx - a;
-        float s = dot(q, u) / len;
-        float x = (q.x * u.y - q.y * u.x) / (mix(w0, w1, clamp(s, 0.0, 1.3)) * 1.3) * flip;
-        float body = exp(-pow(abs(x), 2.4) * 1.5);
-        float run = smoothstep(-0.05, 0.28, s) * (1.0 - smoothstep(0.45, 1.12, s));
-        vec3 warm = mix(vec3(1.0, 0.74, 0.74), vec3(1.0, 0.87, 0.80), smoothstep(-1.25, -0.4, x));
-        vec3 cool = mix(vec3(0.74, 0.95, 1.0), vec3(0.74, 0.78, 1.0), smoothstep(0.45, 1.1, x));
-        vec3 c = mix(warm, vec3(1.0, 1.0, 0.99), smoothstep(-0.55, -0.05, x));
-        c = mix(c, cool, smoothstep(0.05, 0.5, x));
-        float glint = 0.88 + 0.12 * sin(uTime * 0.55 + phase);
-        return vec4(c, body * run * power * glint);
-      }
+      uniform float uStrength;
       void over(inout vec4 base, vec4 top) {
         float a = top.a + base.a * (1.0 - top.a);
         base.rgb = (top.rgb * top.a + base.rgb * base.a * (1.0 - top.a)) / max(a, 1e-4);
@@ -427,23 +442,92 @@ export function floorMaterial() {
         // Bright edge along the ring, as from a wine glass foot.
         float lip = exp(-pow((el - 0.90) / 0.035, 2.0)) * smoothstep(0.7, 1.5, ang) * smoothstep(3.0, 2.0, ang);
         over(c, vec4(1.0, 0.985, 0.94, lip * 0.42));
-
-        float d = uDrift;
-        over(c, ray(vec2(-62.0,  10.0), vec2(-330.0 + d, 150.0), 7.0, 25.0, 0.80, -1.0, 0.0));
-        over(c, ray(vec2(-40.0,  52.0), vec2(-245.0 + d, 190.0), 7.0, 24.0, 0.60,  1.0, 1.7));
-        over(c, ray(vec2(-14.0,  26.0), vec2(-118.0 + d, 180.0), 8.0, 27.0, 0.78, -1.0, 2.9));
-        over(c, ray(vec2(-225.0, -4.0), vec2(-440.0 + d,  34.0), 3.0, 10.0, 0.70, -1.0, 4.1));
-        over(c, ray(vec2(-280.0, 26.0), vec2(-500.0 + d,  66.0), 5.0, 15.0, 0.45,  1.0, 5.2));
-        over(c, ray(vec2(-120.0, 10.0), vec2(-300.0 + d,  92.0), 3.0,  9.0, 0.70,  1.0, 2.4));
-        over(c, ray(vec2(-52.0,  30.0), vec2(-300.0 + d, 196.0), 3.0, 11.0, 0.55, -1.0, 5.8));
-        over(c, ray(vec2(-4.0,   40.0), vec2(-62.0 + d,  186.0), 4.0, 14.0, 0.55, -1.0, 3.9));
-        over(c, ray(vec2(48.0,  -10.0), vec2(385.0 + d,  176.0), 7.0, 25.0, 0.95,  1.0, 0.8));
-        over(c, ray(vec2(66.0,   -6.0), vec2(330.0 + d,   92.0), 5.0, 13.0, 0.62, -1.0, 3.3));
-        over(c, ray(vec2(84.0,   30.0), vec2(236.0 + d,  146.0), 4.0,  9.0, 0.60,  1.0, 2.2));
-        over(c, ray(vec2(168.0, -14.0), vec2(520.0 + d,   72.0), 5.0, 16.0, 0.85, -1.0, 1.1));
-        over(c, ray(vec2(120.0, -20.0), vec2(410.0 + d,   18.0), 2.5,  7.0, 0.75, -1.0, 4.6));
-
         gl_FragColor = vec4(c.rgb, c.a * uStrength);
+      }
+    `,
+  });
+}
+
+/** From x, y, to x, y, width at both ends, strength, which side is warm, phase of the glint. */
+const RAYS = [
+  [-62, 10, -330, 150, 7, 25, 0.8, -1, 0],
+  [-40, 52, -245, 190, 7, 24, 0.6, 1, 1.7],
+  [-14, 26, -118, 180, 8, 27, 0.78, -1, 2.9],
+  [-225, -4, -440, 34, 3, 10, 0.7, -1, 4.1],
+  [-280, 26, -500, 66, 5, 15, 0.45, 1, 5.2],
+  [-120, 10, -300, 92, 3, 9, 0.7, 1, 2.4],
+  [-52, 30, -300, 196, 3, 11, 0.55, -1, 5.8],
+  [-4, 40, -62, 186, 4, 14, 0.55, -1, 3.9],
+  [48, -10, 385, 176, 7, 25, 0.95, 1, 0.8],
+  [66, -6, 330, 92, 5, 13, 0.62, -1, 3.3],
+  [84, 30, 236, 146, 4, 9, 0.6, 1, 2.2],
+  [168, -14, 520, 72, 5, 16, 0.85, -1, 1.1],
+  [120, -20, 410, 18, 2.5, 7, 0.75, -1, 4.6],
+];
+
+/** One narrow quad per ray, so a ray costs only the pixels it lights. Drawn in this order. */
+export function rayGeometry() {
+  const g = new THREE.InstancedBufferGeometry();
+  const quad = new THREE.PlaneGeometry(1, 1);
+  g.setAttribute("position", quad.getAttribute("position"));
+  g.setAttribute("uv", quad.getAttribute("uv"));
+  g.setIndex(quad.getIndex());
+  g.instanceCount = RAYS.length;
+  g.setAttribute("aLine", new THREE.InstancedBufferAttribute(new Float32Array(RAYS.flatMap((r) => r.slice(0, 4))), 4));
+  g.setAttribute("aLook", new THREE.InstancedBufferAttribute(new Float32Array(RAYS.flatMap((r) => r.slice(4, 8))), 4));
+  g.setAttribute("aPhase", new THREE.InstancedBufferAttribute(new Float32Array(RAYS.map((r) => r[8])), 1));
+  return g;
+}
+
+export function rayMaterial(uniforms: FloorUniforms) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    side: THREE.DoubleSide,
+    forceSinglePass: true,
+    uniforms,
+    vertexShader: /* glsl */ `
+      attribute vec4 aLine, aLook;
+      attribute float aPhase;
+      uniform float uDrift, uTime;
+      varying vec2 vPx;
+      flat varying vec4 vLine, vLook;
+      flat varying float vGlint;
+      ${LAYOUT}
+      void main() {
+        vLine = aLine + vec4(0.0, 0.0, uDrift, 0.0);
+        vLook = aLook;
+        vGlint = 0.88 + 0.12 * sin(uTime * 0.55 + aPhase);
+        vec2 ab = vLine.zw - vLine.xy;
+        vec2 u = normalize(ab);
+        float s = mix(-0.05, 1.12, uv.y);
+        float w = mix(aLook.x, aLook.y, clamp(s, 0.0, 1.3)) * 1.3;
+        vPx = vLine.xy + ab * s + vec2(u.y, -u.x) * (uv.x * 2.0 - 1.0) * 2.0 * max(w, aLook.x * 1.3);
+        gl_Position = place(vPx);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec2 vPx;
+      flat varying vec4 vLine, vLook;
+      flat varying float vGlint;
+      uniform float uStrength;
+
+      // Pearl core with gold on one side and cyan to violet on the other.
+      void main() {
+        vec2 ab = vLine.zw - vLine.xy;
+        float len = length(ab);
+        vec2 u = ab / len;
+        vec2 q = vPx - vLine.xy;
+        float s = dot(q, u) / len;
+        float x = (q.x * u.y - q.y * u.x) / (mix(vLook.x, vLook.y, clamp(s, 0.0, 1.3)) * 1.3) * vLook.w;
+        float body = exp(-pow(abs(x), 2.4) * 1.5);
+        float run = smoothstep(-0.05, 0.28, s) * (1.0 - smoothstep(0.45, 1.12, s));
+        vec3 warm = mix(vec3(1.0, 0.74, 0.74), vec3(1.0, 0.87, 0.80), smoothstep(-1.25, -0.4, x));
+        vec3 cool = mix(vec3(0.74, 0.95, 1.0), vec3(0.74, 0.78, 1.0), smoothstep(0.45, 1.1, x));
+        vec3 c = mix(warm, vec3(1.0, 1.0, 0.99), smoothstep(-0.55, -0.05, x));
+        c = mix(c, cool, smoothstep(0.05, 0.5, x));
+        gl_FragColor = vec4(c, body * run * vLook.z * vGlint * uStrength);
       }
     `,
   });
