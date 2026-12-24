@@ -4,7 +4,7 @@
 A proof-of-work portfolio website for Ayjay (@ayjaystyle): AI filmmaking and motion graphics.
 
 ## Status (2026-12-24)
-The full site layout is built and working with stand-in artwork. It is waiting for the real films. It has not been deployed.
+The full site layout is built and working with stand-in artwork. It is waiting for the real films. A test version is live at https://dfq-site.vercel.app (no login needed).
 
 ## Run it
 `npm install`, then `npm run dev`. Before pushing: `npm run build`.
@@ -42,6 +42,11 @@ The full site layout is built and working with stand-in artwork. It is waiting f
 - If the 3D scene changes, recapture `public/images/lens-still.webp` (shown when 3D is unavailable) and `src/app/opengraph-image.jpg`. For the still: capture the canvas on a white page and a black page at 1600x900, wait for the canvas to fade in, then alpha = 1 - mean(white - black).
 - `next dev` writes an `AGENTS.md` by itself. It is not part of the project.
 
+## Hosting
+- Vercel redeploys on every push. `claude/beautiful-clarke-r8supk` is the only branch, so Vercel treats it as production and every push goes straight to https://dfq-site.vercel.app.
+- When a `main` branch exists, change the production branch in the Vercel project settings, or work in progress will keep going live.
+- Other `dfq-site-...vercel.app` addresses ask for a Vercel login. Share only the short one.
+
 ## Checked
 Screenshots are in `docs/screenshots/`. Build, types, filters, hover, film window, focus return, email copy, links, 44px touch targets, no sideways scroll from 320 to 1920px, reduced motion, no-WebGL fallback.
 
@@ -54,6 +59,6 @@ Open suggestion: "Film breakdown" under "LAST FERRY Breakdown" repeats the title
 ## What to do next
 1. Get the original `.mp4` files for the six films and the showreel. Originals and full encodes go in `raw/` and `dist-media/`, which git ignores.
 2. Encode loops (6 s, 1280 wide, under 1.5 MB) and WebP posters into `public/videos/`, and full films for Cloudflare R2.
-3. Set up R2 and Vercel.
+3. Set up R2. Vercel is done: project `dfq-site` in the `ayjay` account, linked to GitHub.
 4. Test the hero on a real laptop and phone. If it is slow, first lower the bounce count in `blockMaterial`, then the top render resolution.
 5. Do not share publicly until Watch Film and Play Reel have real films behind them.
