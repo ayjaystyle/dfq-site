@@ -28,7 +28,7 @@ export function Contact() {
               24FPS · OPEN FOR 2027 BOOKINGS
             </p>
             <h2 id="contact-title" className="endcard-title mt-5 text-ink">
-              <span>Have a film</span>{" "}
+              <span>Got a vision</span>{" "}
               <em className="text-forest">worth making?</em>
             </h2>
             <EmailStage subject={subject} />

@@ -15,7 +15,7 @@ All 18 real films play on the site. Play Reel still has no showreel behind it. T
 - **Selected Work** (`Work.tsx`, `LoopVideo.tsx`, `Badge.tsx`, `FilmDialog.tsx`): five shutter blades, filters, project labels, an expandable More work grid, and a full-screen player with a Watch on X link.
 - **Resources** (`Resources.tsx`): three cards on the home page, also at `/resources`.
 - **Projects I've worked with** (`Brands.tsx`): draggable logo marquee above Contact, 12 brands.
-- **End card** (`Contact.tsx`, `#contact`): Ayjay's chosen Concept B, "The Daylight Filmstrip Sign-Off". A filmstrip picks the project type, which fills the email subject. Copy email, Write Brief, a tilting card with a live Kano clock and socials, and a credits bar.
+- **End card** (`Contact.tsx`, `#contact`): Ayjay's chosen Concept B, "The Daylight Filmstrip Sign-Off", with the headline "Got a vision worth making?" (Ayjay's wording). A filmstrip picks the project type, which fills the email subject. Copy email, Write Brief, a tilting card with a live Kano clock and socials, and a credits bar.
 - Share image: `src/app/opengraph-image.jpg`.
 
 ## Where content lives
