@@ -10,6 +10,8 @@ import { Play } from "./Icons";
 import { Magnetic } from "./Magnetic";
 import { useFilm } from "./Providers";
 import { useCalm } from "@/lib/useCalm";
+// Imported, not linked by path, so a new version gets a new address and no cache serves the old one.
+import lensStill from "../../public/images/lens-still.webp";
 
 const LensScene = dynamic(() => import("./LensScene"), { ssr: false });
 
@@ -125,7 +127,7 @@ export function Hero() {
           </SceneBoundary>
         )}
         {mode === "still" && (
-          <Image src="/images/lens-still.webp" alt="" fill sizes="100vw" className="pointer-events-none object-contain" />
+          <Image src={lensStill} alt="" fill sizes="100vw" className="pointer-events-none object-contain" />
         )}
 
         {isStatic && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/5 bg-linear-to-t from-mint to-transparent" />}
@@ -136,7 +138,7 @@ export function Hero() {
             <span className="live-dot" aria-hidden />
             <span className="font-mono text-sm tabular-nums">24fps</span>
           </div>
-          <p className="col-span-2 row-start-1 text-center text-sm text-olive md:col-span-1 md:col-start-2 md:pb-2">Drag to orbit · Scroll through lens</p>
+          <p className="col-span-2 row-start-1 text-center text-sm text-olive md:col-span-1 md:col-start-2 md:pb-2">{mode === "still" ? null : reduced ? "Drag to orbit" : "Drag to orbit · Scroll through lens"}</p>
           <div className="justify-self-end">
             <Magnetic>
               <button type="button" onClick={() => openFilm({ title: "Showreel", src: site.reel })} className="group flex flex-col items-center gap-2 rounded-2xl">
