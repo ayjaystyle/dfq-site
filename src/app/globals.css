@@ -17,6 +17,7 @@
 
   --font-display: var(--font-space-grotesk), system-ui, sans-serif;
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, serif; /* end card headline only */
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -319,6 +320,174 @@ html.lenis, html.lenis body { height: auto; }
   .brand:hover .brand-name { color: var(--color-forest); }
 }
 
+/* ---------- End card ---------- */
+
+.endcard-title {
+  font-family: var(--font-serif);
+  font-size: min(11.3cqw, 112px); /* one line, across the width of the email bar */
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: nowrap;
+}
+@container (max-width: 559px) {
+  .endcard-title { font-size: min(19.5cqw, 96px); line-height: 0.96; }
+  .endcard-title > * { display: block; }
+}
+
+.filmstrip {
+  --gap: 12px;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  min-width: 0;
+  padding: 28px 20px;
+  overflow: clip;
+  border: 1px solid var(--color-cream);
+  border-radius: 20px;
+  background: rgb(252 255 244 / 0.82);
+}
+/* Sprocket holes. "round" fits a whole number of them to any width. */
+.filmstrip::before, .filmstrip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 8px;
+  height: 7px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='7'%3E%3Crect x='16' width='20' height='7' rx='2' fill='%23153817' fill-opacity='.17'/%3E%3C/svg%3E") 0 0 / 52px 7px round;
+}
+.filmstrip::before { top: 11px; }
+.filmstrip::after { bottom: 11px; }
+.filmstrip-frames {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+  touch-action: pan-y;
+  user-select: none;
+}
+.filmstrip-frame {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--color-cream);
+  border-radius: 10px;
+  background: var(--color-offwhite);
+  font-weight: 500;
+  cursor: pointer;
+}
+.filmstrip-frame > span { position: relative; z-index: 2; color: var(--color-ink); transition: color 160ms; }
+.filmstrip-frame > span:last-child { color: var(--color-olive); }
+.filmstrip-frame[data-on] > span { color: var(--color-offwhite); }
+.filmstrip-frame[data-on] > span:last-child { color: var(--color-mint); }
+.filmstrip-frame:has(:focus-visible) { outline: 2px solid var(--color-forest); outline-offset: 2px; }
+/* The playhead slides under the names and over the frames. */
+.filmstrip-head {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: calc((100% - 3 * var(--gap)) / 4);
+  height: 100%;
+  border-radius: 10px;
+  background: var(--color-deep);
+  box-shadow: 0 8px 16px -8px rgb(13 37 15 / 0.45);
+  transform: translateX(calc(var(--at) * (100% + var(--gap))));
+  transition: transform 420ms var(--snap);
+  pointer-events: none;
+}
+@media (max-width: 1279px) {
+  .filmstrip { --gap: 8px; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 32px 16px; }
+}
+@media (max-width: 1023px) {
+  .filmstrip-frames { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+  .filmstrip-head {
+    width: calc((100% - var(--gap)) / 2);
+    height: calc((100% - var(--gap)) / 2);
+    transform: translate(calc(var(--col) * (100% + var(--gap))), calc(var(--row) * (100% + var(--gap))));
+  }
+}
+@media (max-width: 559px) {
+  /* The number moves above the name, like the edge print on film. */
+  .filmstrip-frame { min-height: 72px; flex-direction: column-reverse; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 12px; font-size: 15px; line-height: 1.25; }
+}
+@media (hover: hover) {
+  .filmstrip-frame:not([data-on]):hover { border-color: var(--color-forest); }
+}
+
+/* Copy button: the labels share one cell and swap on a spring. */
+.copy-label {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  transform: translateY(80%) scale(0.9);
+  transition: transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 140ms;
+}
+.copy-label-on { opacity: 1; transform: none; }
+
+/* Colorion #82 Ink Spread */
+.fx-ink::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: var(--ink-x, 50%);
+  top: var(--ink-y, 50%);
+  width: 240%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--color-offwhite);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 480ms var(--ease-out);
+}
+/* Colorion #83 Rise Reveal */
+.fx-rise::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: var(--color-mint);
+  transform: translateY(101%);
+  transition: transform 320ms var(--ease-out);
+}
+.fx-rise { transition: color 200ms, scale 120ms var(--ease-out); }
+/* Colorion #04 Fill Right */
+.fx-fill { position: relative; overflow: hidden; isolation: isolate; border: 1px solid var(--color-cream); transition: border-color 200ms; }
+.fx-fill::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--color-pale);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 320ms var(--ease-out);
+}
+/* Colorion #34 Arrow Push, along the arrow's own diagonal */
+.fx-out svg { transition: translate 200ms var(--ease-out); }
+/* Colorion #79 Arrow Ring */
+.fx-ring-draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 480ms var(--ease-out); }
+.fx-ring svg:last-child { transition: translate 200ms var(--ease-out); }
+
+@media (hover: hover) {
+  .fx-ink:hover::before { transform: translate(-50%, -50%) scale(1); }
+  .fx-rise:hover { color: var(--color-ink); }
+  .fx-rise:hover::before { transform: none; }
+  .fx-fill:hover { border-color: var(--color-forest); }
+  .fx-fill:hover::before { transform: none; transform-origin: left; }
+  .fx-out:hover svg { translate: 3px -3px; }
+  .fx-ring:hover .fx-ring-draw { stroke-dashoffset: 0; }
+  .fx-ring:hover svg:last-child { translate: 0 -2px; }
+}
+.fx-rise:focus-visible { color: var(--color-ink); }
+.fx-rise:focus-visible::before { transform: none; }
+.fx-fill:focus-visible::before { transform: none; transform-origin: left; }
+.fx-ring:focus-visible .fx-ring-draw { stroke-dashoffset: 0; }
+
 /* ---------- Dialog ---------- */
 
 dialog.film {
@@ -347,4 +516,7 @@ dialog.film[open] { animation: film-in 180ms var(--ease-out); }
   .fx-shine::after, .fx-tilt::after, .live-dot::after { display: none; }
 }
 
-.resources-light { background: linear-gradient(to bottom, var(--color-offwhite) 0%, var(--color-mint) 100%); }
+/* The page fades to mint, and the end card carries on from the same colour back into daylight. */
+:root { --dusk: color-mix(in srgb, var(--color-mint) 60%, var(--color-pale)); }
+.resources-light { background: linear-gradient(to bottom, var(--color-offwhite), var(--dusk)); }
+.endcard { background: linear-gradient(to bottom, var(--dusk), color-mix(in srgb, var(--color-pale) 45%, var(--color-offwhite)) 24%, var(--color-offwhite) 56%, var(--color-pale)); }

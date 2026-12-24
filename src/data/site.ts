@@ -9,8 +9,8 @@ export const site = {
    */
   reel: null as string | null,
   socials: [
-    { label: "X", href: "https://x.com/ayjaystyle" },
-    { label: "Instagram", href: "https://www.instagram.com/ayjay.dfq" },
-    { label: "Telegram", href: "https://t.me/ayjayxbt" },
+    { label: "X (Twitter)", handle: "@ayjaystyle", href: "https://x.com/ayjaystyle" },
+    { label: "Instagram", handle: "@ayjay.dfq", href: "https://www.instagram.com/ayjay.dfq" },
+    { label: "Telegram", handle: "@ayjayxbt", href: "https://t.me/ayjayxbt" },
   ],
 } as const;

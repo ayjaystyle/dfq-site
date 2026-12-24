@@ -20,6 +20,12 @@ export const ArrowRight = ({ className }: Props) => (
   </svg>
 );
 
+export const ArrowUp = ({ className }: Props) => (
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden className={className} {...line}>
+    <path d="M8 13.5v-11M3.5 7 8 2.5 12.5 7" />
+  </svg>
+);
+
 export const Play = ({ className }: Props) => (
   <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden className={className} fill="currentColor">
     <path d="M4.5 2.6v10.8a.6.6 0 0 0 .92.5l8.4-5.4a.6.6 0 0 0 0-1L5.42 2.1a.6.6 0 0 0-.92.5Z" />

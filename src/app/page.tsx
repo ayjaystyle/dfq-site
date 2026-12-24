@@ -15,8 +15,8 @@ export default function Home() {
         <div className="resources-light">
           <Resources />
           <Brands />
-          <Contact />
         </div>
+        <Contact />
       </main>
     </>
   );

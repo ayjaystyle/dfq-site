@@ -15,7 +15,7 @@ All 18 real films play on the site. Play Reel still has no showreel behind it. T
 - **Selected Work** (`Work.tsx`, `LoopVideo.tsx`, `Badge.tsx`, `FilmDialog.tsx`): five shutter blades, filters, project labels, an expandable More work grid, and a full-screen player with a Watch on X link.
 - **Resources** (`Resources.tsx`): three cards on the home page, also at `/resources`.
 - **Projects I've worked with** (`Brands.tsx`): draggable logo marquee above Contact, 12 brands.
-- **Contact** (`Contact.tsx`): tap-to-copy email, mail link, socials.
+- **End card** (`Contact.tsx`, `#contact`): Ayjay's chosen Concept B, "The Daylight Filmstrip Sign-Off". A filmstrip picks the project type, which fills the email subject. Copy email, Write Brief, a tilting card with a live Kano clock and socials, and a credits bar.
 - Share image: `src/app/opengraph-image.jpg`.
 
 ## Where content lives
@@ -27,8 +27,8 @@ All 18 real films play on the site. Play Reel still has no showreel behind it. T
 ## Key design and tech decisions
 - Next.js 16 App Router, TypeScript, Tailwind v4, React Three Fiber, drei, motion, lenis.
 - The written brief wins over the mockups: no frosted video frames, no second lens, no ring in front of the glass.
-- Colours are tokens in `src/app/globals.css`. Steel Grey is decoration only; small text is Olive Shade. Deep Forest is for the lens core, the contact card, the header Contact pill and Play Reel (Ayjay's call).
-- Fonts: Space Grotesk, Plus Jakarta Sans, JetBrains Mono. No serifs.
+- Colours are tokens in `src/app/globals.css`. Steel Grey is decoration only; small text is Olive Shade. Deep Forest is for the lens core, the end card email bar and filmstrip playhead, the header Contact pill and Play Reel (Ayjay's call).
+- Fonts: Space Grotesk, Plus Jakarta Sans, JetBrains Mono. Instrument Serif is for the end card headline only.
 - Springs are 320 / 24, magnet 0.28, press 0.97. Button effects follow Colorion #29, #92 and #34.
 - **Hero layout is measured in the mockup's own pixels** (1280x720). `at(x, y, depth)` in `LensScene.tsx` turns a mockup pixel into a 3D position. The block's angle and size were solved from its corners in the mockup.
 - The hero wordmark is Plus Jakarta Sans 600, because its J has no top bar, like the mockup.
@@ -42,6 +42,10 @@ All 18 real films play on the site. Play Reel still has no showreel behind it. T
 - **Full films stream from X** (`video.twimg.com`). X returns 403 when a request names another site as its source, and `<video>` has no `referrerPolicy`, so `layout.tsx` sets `referrer: "same-origin"` for the whole page. Remove that and every film breaks. X can also change this or drop a file at any time; the player then shows a message and an X link.
 - Loops are 6 s and muted, 1280 wide for the five main films and 960 or less for the rest. Each poster is the first frame of its loop, so nothing jumps when it starts. X's own thumbnails were nearly black for three films.
 - The marquee keeps three sets of logos, the middle one real. While a logo has keyboard focus the loop does not wrap, or the focused logo would leave the screen.
+- **End card:** Concept B wins where it differs from `unslop` (uppercase mono labels, italic headline). The brand chips at the top of that mockup were left out, because the logo marquee already does that job. "Typical reply < 24h" and "Open for 2027 bookings" are Ayjay's own claims: update them when they change.
+- The page fades to `--dusk`, and `.endcard` starts from the same colour, so there is no seam. Change both together.
+- The filmstrip is a set of radio buttons, so arrow keys work. The playhead uses Ayjay's spring curve; longer jumps use a softer one, because overshoot grows with distance and would leave the strip.
+- `Colorion` and `Kinetics` effects are written from their names and Ayjay's descriptions, not from the originals.
 - Reduced motion: one-screen hero, no fly-through, no idle movement. No WebGL: `public/images/lens-still.webp` stands in.
 - **Skills:** `unslop` is installed in `.claude/skills/unslop`, copied unchanged from github.com/heydamir/unslop at commit 7b01aa9 (rated CAUTION, CC BY 4.0). Ayjay approved it **for design reviews only**. `taste-skill` was reviewed and left out on Ayjay's decision.
 - `globals.css` tells Tailwind to skip `.claude` and `docs`; otherwise the example class names in the skill's docs end up in the site's CSS.

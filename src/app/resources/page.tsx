@@ -12,8 +12,10 @@ export default function ResourcesPage() {
   return (
     <>
       <Header />
-      <main className="resources-light flex min-h-svh flex-col justify-between pt-18">
-        <Resources as="h1" />
+      <main className="flex min-h-svh flex-col">
+        <div className="resources-light grow pt-18">
+          <Resources as="h1" />
+        </div>
         <Contact />
       </main>
     </>
