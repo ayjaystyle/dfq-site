@@ -1,0 +1,239 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-offwhite: #fcfff4;
+  --color-mint: #aee6c8;
+  --color-pale: #d4f2dd;
+  --color-cream: #d6cdb9;
+  --color-silver: #e6dee8;
+  --color-steel: #acadaf; /* decoration only: too faint for text */
+  --color-forest: #153817;
+  --color-deep: #0d250f; /* lens core and contact card only */
+  --color-ink: #081609;
+  --color-olive: #373629;
+
+  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-offwhite);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
+  p { text-wrap: pretty; }
+  button { cursor: pointer; }
+  ::selection { background: var(--color-mint); color: var(--color-ink); }
+
+  :focus-visible {
+    outline: 2px solid transparent; /* kept for forced-colors mode */
+    box-shadow: 0 0 0 2px var(--color-offwhite), 0 0 0 4px var(--color-forest);
+  }
+}
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* Component styles sit in a layer so utility classes can adjust them. */
+@layer components {
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  overflow: hidden;
+  isolation: isolate;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: scale 120ms var(--ease-out), background-color 160ms;
+}
+.btn:active { scale: 0.97; }
+.btn-primary { background: var(--color-forest); color: var(--color-offwhite); }
+.btn > * { position: relative; z-index: 2; }
+
+/* Colorion #29 Shine Sweep */
+.fx-shine::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  left: 0;
+  width: 40%;
+  transform: translateX(-160%) skewX(-20deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--color-mint) 38%, transparent) 35%,
+    color-mix(in srgb, var(--color-silver) 60%, transparent) 50%,
+    color-mix(in srgb, var(--color-mint) 38%, transparent) 65%,
+    transparent
+  );
+  pointer-events: none;
+}
+/* Colorion #92 Tilt Shine */
+.fx-tilt::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 42%, color-mix(in srgb, var(--color-mint) 40%, transparent) 50%, transparent 58%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  pointer-events: none;
+}
+/* Colorion #34 Arrow Push */
+.fx-arrow { display: inline-flex; align-items: center; gap: 6px; }
+.fx-arrow svg { transition: translate 200ms var(--ease-out); }
+
+@media (hover: hover) {
+  .fx-shine::after { transition: transform 600ms ease; }
+  .fx-shine:hover::after { transform: translateX(310%) skewX(-20deg); }
+  .fx-tilt::after { transition: background-position 600ms ease; }
+  .fx-tilt:hover::after { background-position: 0 0; }
+  .fx-arrow:hover svg { translate: 4px 0; }
+}
+.fx-shine:focus-visible::after { transform: translateX(310%) skewX(-20deg); }
+.fx-tilt:focus-visible::after { background-position: 0 0; }
+.fx-arrow:focus-visible svg { translate: 4px 0; }
+
+/* ---------- Hero ---------- */
+
+.stage-light { background: linear-gradient(to bottom, #fcfff4 0%, #fcfff4 22%, #aee6c8 100%); }
+
+.hero-track { height: 260svh; }
+.hero-track[data-static="true"] { height: 100svh; }
+/* The work rises into the open iris, so the pass never ends on an empty screen. */
+.work { margin-top: -56svh; }
+.hero-track[data-static="true"] + .work { margin-top: 0; }
+/* When the hero does not end inside the lens, it ends on mint. Ease that into the page. */
+.hero-track[data-static="true"] + section { background: linear-gradient(to bottom, var(--color-mint), var(--color-offwhite) 220px); }
+
+.hero-word {
+  font-size: min(32vw, 66svh);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #b9dfc8;
+}
+
+.live-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #2f8f4e; }
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #2f8f4e;
+  animation: live 2s ease-out infinite;
+}
+@keyframes live {
+  from { transform: scale(1); opacity: 0.5; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+
+/* ---------- Shutter blades ----------
+   Every blade is a full 16:9 frame that is slid into place and clipped, so nothing
+   inside it is ever resized. JS only springs --o (how open this blade is) and
+   --c (the sum of --o for the blades before it). */
+
+.blades-wrap { container-type: inline-size; }
+.blades {
+  --gap: 4px;
+  --open: 63.4cqw;
+  --height: calc(var(--open) * 9 / 16);
+  --narrow: calc((100cqw - var(--open) - (var(--n) - 1) * var(--gap)) / (var(--n) - 1));
+  position: relative;
+  height: var(--height);
+  overflow: hidden;
+}
+.blade {
+  --size: calc(var(--narrow) + var(--o) * (var(--open) - var(--narrow)));
+  --start: calc(var(--i) * (var(--narrow) + var(--gap)) + var(--c) * (var(--open) - var(--narrow)));
+  --shift: calc(var(--start) + (var(--size) - var(--open)) / 2);
+  --trim: calc((var(--open) - var(--size)) / 2);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--open);
+  height: var(--height);
+  transform: translateX(var(--shift));
+  clip-path: inset(0 var(--trim));
+}
+.blade-media { position: absolute; inset: -5%; width: 110%; height: 110%; object-fit: cover; }
+.blade-title {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  writing-mode: vertical-rl;
+  transform: translateX(-50%) rotate(180deg);
+}
+.blade-ground { background: linear-gradient(to top, var(--ground) 46%, transparent 64%); }
+.blade:focus-visible { box-shadow: none; }
+.blade:focus-visible .blade-focus { opacity: 1; }
+.blade-focus {
+  position: absolute;
+  inset: 0 var(--trim);
+  opacity: 0;
+  box-shadow: inset 0 0 0 3px var(--color-forest), inset 0 0 0 6px var(--color-offwhite);
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .blades { --open: 56.25cqw; --narrow: 64px; height: calc(var(--open) + (var(--n) - 1) * (var(--narrow) + var(--gap))); }
+  .blade {
+    width: 100cqw;
+    height: var(--open);
+    transform: translateY(var(--shift));
+    clip-path: inset(var(--trim) 0);
+  }
+  .blade-title { left: 20px; bottom: auto; top: 50%; writing-mode: horizontal-tb; transform: translateY(-50%); }
+  .blade-ground { background: linear-gradient(to right, var(--ground) 44%, transparent 62%); }
+  .blade-focus { inset: var(--trim) 0; }
+}
+
+/* ---------- Dialog ---------- */
+
+dialog.film {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  background: var(--color-ink);
+  color: var(--color-offwhite);
+}
+dialog.film::backdrop { background: var(--color-ink); }
+dialog.film[open] { animation: film-in 180ms var(--ease-out); }
+@keyframes film-in { from { opacity: 0; } }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .fx-shine::after, .fx-tilt::after, .live-dot::after { display: none; }
+}
+
+.resources-light { background: linear-gradient(to bottom, var(--color-offwhite) 0%, var(--color-mint) 100%); }

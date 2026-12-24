@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+.vercel
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# original film files and full-length encodes stay out of git
+raw/
+dist-media/
