@@ -1,16 +1,21 @@
 "use client";
 
 import { animate, frame, motionValue, type MotionValue } from "motion/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { factsFor, filters, noteFor, projects, projectsFor, type Filter, type Project } from "@/data/projects";
-import { SPRING } from "@/lib/hero";
+import { SPRING } from "@/lib/spring";
 import { Badge } from "./Badge";
+import { Guides } from "./Guides";
 import { ArrowOut, Chevron, Play } from "./Icons";
 import { LoopVideo } from "./LoopVideo";
 import { useFilm } from "./Providers";
+import { Title } from "./Title";
 import { useCalm } from "@/lib/useCalm";
 
+const tabs = [{ id: "videos", name: "Videos" }, { id: "guides", name: "Guides & Carousels" }] as const;
+
 export function Work() {
+  const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("videos");
   const [filter, setFilter] = useState<Filter>("All");
   const [active, setActive] = useState(projects[0].slug);
   const [expanded, setExpanded] = useState(false);
@@ -23,34 +28,55 @@ export function Work() {
     setFilter(next);
     if (!nextList.some((p) => p.slug === active)) setActive(nextList[0].slug);
   };
+  const arrows = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const other = tab === "videos" ? "guides" : "videos";
+    setTab(other);
+    document.getElementById(`tab-${other}`)?.focus();
+  };
+  // Older links to #resources land on the guides.
+  useEffect(() => {
+    if (window.location.hash !== "#resources") return;
+    setTab("guides");
+    document.getElementById("work")?.scrollIntoView();
+  }, []);
   const watch = (p: Project) => openFilm({ title: p.title, src: p.full, poster: p.poster, portrait: p.portrait, label: p.label, facts: factsFor(p), tweetUrl: p.tweetUrl });
 
   return (
-    <section id="work" aria-labelledby="work-title" className="work relative z-10 px-5 pt-12 pb-24 md:px-10 md:pt-16 md:pb-32">
-      <div className="mx-auto max-w-[1600px]">
-        <div className="mb-6 flex flex-col gap-5 md:mb-8 md:flex-row md:items-end md:justify-between">
-          <h2 id="work-title" className="text-[32px] leading-tight font-medium tracking-tight text-forest md:text-[44px]">Selected work</h2>
-          <div role="group" aria-label="Filter projects" className="flex flex-wrap gap-1.5 md:gap-2">
+    <section id="work" aria-labelledby="work-title" className="section">
+      <div className="wrap">
+        <Title id="work-title">Selected work</Title>
+        <div role="tablist" aria-label="Kind of work" className="tabs" onKeyDown={arrows}>
+          {tabs.map((t) => (
+            <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)}>
+              {t.name}
+            </button>
+          ))}
+        </div>
+
+        <div role="tabpanel" id="panel-guides" aria-labelledby="tab-guides" hidden={tab !== "guides"}><Guides /></div>
+
+        <div role="tabpanel" id="panel-videos" aria-labelledby="tab-videos" hidden={tab !== "videos"}>
+          <div role="group" aria-label="Filter projects" className="mb-5 flex flex-wrap gap-1.5 md:gap-2">
             {filters.map((f) => (
               <button
                 key={f}
                 type="button"
                 aria-pressed={f === filter}
                 onClick={() => choose(f)}
-                className={`btn min-w-11 px-2.5 text-sm md:px-4 md:text-[15px] ${f === filter ? "btn-primary" : "text-ink ring-1 ring-cream ring-inset hover:bg-pale"}`}
+                className={`btn min-w-11 px-3 text-sm md:px-4 md:text-[15px] ${f === filter ? "btn-primary" : "text-ink ring-1 ring-cream ring-inset hover:bg-pale"}`}
               >
                 {f}
               </button>
             ))}
           </div>
-        </div>
 
         <Blades list={list} active={current.slug} onOpen={setActive} onWatch={watch} />
 
         <div className="mt-5 grid items-center gap-x-10 gap-y-4 md:mt-6 md:grid-cols-[1fr_auto_auto]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <h3 className="text-xl font-medium text-forest md:text-2xl">{current.title}</h3>
+              <h3 className="text-[23px] font-bold tracking-[-0.02em] text-ink md:text-[27px]">{current.title}</h3>
               <Badge label={current.label} />
             </div>
             <p className="mt-1 text-olive">{noteFor(current)}</p>
@@ -79,6 +105,7 @@ export function Work() {
             </ul>
           </div>
         )}
+        </div>
       </div>
     </section>
   );
@@ -105,7 +132,7 @@ function Card({ project, onWatch }: { project: Project; onWatch: (project: Proje
             <Play className="ml-0.5 size-3.5 md:size-4" />
           </span>
         </span>
-        <span className="mt-3 block font-display text-base leading-snug font-medium text-forest underline-offset-4 group-hover:underline md:text-xl">{project.title}</span>
+        <span className="mt-3 block font-display text-lg leading-snug font-bold tracking-[-0.015em] text-ink underline-offset-4 group-hover:underline md:text-xl">{project.title}</span>
       </button>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <Badge label={project.label} />
@@ -195,7 +222,7 @@ function Blades({ list, active, onOpen, onWatch }: BladesProps) {
               />
               <span
                 aria-hidden
-                className={`blade-title font-display text-xl font-medium whitespace-nowrap transition-opacity duration-150 lg:text-[26px] text-offwhite ${isOpen ? "opacity-0" : "opacity-100 delay-75"}`}
+                className={`blade-title font-display text-xl font-bold whitespace-nowrap transition-opacity duration-150 lg:text-[26px] text-offwhite ${isOpen ? "opacity-0" : "opacity-100 delay-75"}`}
               >
                 {p.short ?? p.title}
               </span>

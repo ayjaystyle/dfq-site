@@ -1,38 +1,56 @@
 "use client";
 
-import { useMotionValueEvent, useTransform } from "motion/react";
-import * as m from "motion/react-m";
+import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { heroProgress } from "@/lib/hero";
+import { useEffect, useState } from "react";
+import { Close, Menu, Play } from "./Icons";
+import { Magnetic } from "./Magnetic";
+import portrait from "../../public/images/ayjay-portrait.webp";
 
-/** Over the hero the bar is clear, leaves during the pass through the lens, and returns solid. */
+const links = [["about", "/#about"], ["work", "/#work"], ["projects", "/#projects"], ["contact", "/#contact"]] as const;
+
+/** Clear over the hero, frosted once the page moves. */
 export function Header({ overHero = false }: { overHero?: boolean }) {
-  const opacity = useTransform(heroProgress, [0, 0.12, 0.2, 0.93, 1], [1, 1, 0, 0, 1]);
   const [solid, setSolid] = useState(!overHero);
-  const [away, setAway] = useState(false);
+  const [open, setOpen] = useState(false);
 
-  useMotionValueEvent(heroProgress, "change", (p) => {
+  useEffect(() => {
     if (!overHero) return;
-    setSolid(p > 0.92);
-    setAway(p > 0.2 && p < 0.93);
-  });
+    const check = () => setSolid(window.scrollY > 24); // React skips the render while this stays the same
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, [overHero]);
+
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open]);
 
   return (
-    <m.header
-      style={overHero ? { opacity } : undefined}
-      className={`fixed inset-x-0 top-0 z-40 focus-within:opacity-100! ${solid ? "bg-offwhite" : ""} ${away ? "pointer-events-none" : ""}`}
-    >
-      <nav aria-label="Main" className={`mx-auto flex h-18 max-w-[1680px] items-center justify-between px-5 ${solid ? "md:px-10" : "md:translate-y-5 md:px-12"}`}>
-        <Link href="/#top" className="flex min-h-11 items-center font-sans text-[28px] font-bold tracking-[0.1em] text-deep md:text-[46px] md:tracking-[0.13em]">
-          AYJAY
+    <header className="bar first-screen" data-solid={solid || open || undefined}>
+      <nav aria-label="Main" className="bar-row">
+        <Link href="/#top" className="bar-name" onClick={() => setOpen(false)}>
+          <Image src={portrait} alt="" sizes="40px" loading="eager" unoptimized />
+          ayjay
         </Link>
-        <div className="flex items-center gap-2 md:gap-7">
-          <Link href="/#work" className="hidden min-h-11 items-center px-2 text-ink underline-offset-8 hover:underline sm:flex md:text-xl">Work</Link>
-          <Link href="/#resources" className="hidden min-h-11 items-center px-2 text-ink underline-offset-8 hover:underline sm:flex md:text-xl">Resources</Link>
-          <Link href="/#contact" className="btn pill-streak md:min-h-[51px] md:min-w-[171px] md:text-xl md:font-normal"><span>Contact</span></Link>
+        <ul id="bar-links" className="bar-links" data-open={open || undefined}>
+          {links.map(([name, href]) => <li key={name}><Link href={href} onClick={() => setOpen(false)}>{name}</Link></li>)}
+        </ul>
+        <div className="bar-end">
+          <Magnetic strength={0.18}>
+            <Link href="/#contact" className="talk" onClick={() => setOpen(false)}>
+              <span aria-hidden className="talk-dot"><Play /></span>
+              let&rsquo;s talk
+            </Link>
+          </Magnetic>
+          <button type="button" className="bar-menu" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="bar-links" onClick={() => setOpen(!open)}>
+            {open ? <Close /> : <Menu />}
+          </button>
         </div>
       </nav>
-    </m.header>
+    </header>
   );
 }

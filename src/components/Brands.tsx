@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { brands, type Brand } from "@/data/brands";
 import { useCalm } from "@/lib/useCalm";
+import { Title } from "./Title";
 
 /** Copies on both sides of the real logos, so any of them can be brought into view. */
 const SETS = 3;
@@ -21,7 +22,10 @@ export function Brands() {
   useEffect(() => {
     const node = panel.current!;
     const list = track.current!;
-    const measure = () => { s.width = list.scrollWidth / SETS; };
+    const measure = () => {
+      s.width = list.scrollWidth / SETS;
+      s.x ||= -s.width; // where the server HTML puts it
+    };
     measure();
     const resize = new ResizeObserver(measure);
     resize.observe(list);
@@ -110,13 +114,12 @@ export function Brands() {
   };
 
   return (
-    <section id="projects" aria-labelledby="projects-title" className="px-5 pb-16 md:px-10 md:pb-24">
-      <div className="mx-auto max-w-[1220px]">
-        <p className="font-mono text-sm text-olive">PROJECTS</p>
-        <h2 id="projects-title" className="mt-2 mb-6 text-[32px] leading-tight font-medium tracking-tight text-deep md:mb-8 md:text-[44px]">Projects I&rsquo;ve worked with.</h2>
+    <section id="projects" aria-labelledby="projects-title" className="section">
+      <div className="wrap">
+        <Title id="projects-title">Projects I&rsquo;ve worked with</Title>
         <div
           ref={panel}
-          className="brands-panel"
+          className="frost brands-panel"
           onPointerEnter={(e) => { if (e.pointerType === "mouse") s.hovered = true; }}
           onPointerLeave={() => { s.hovered = false; }}
           onPointerDown={down}
@@ -131,11 +134,13 @@ export function Brands() {
           onFocus={focus}
           onBlur={() => { s.focused = false; }}
         >
+          <div className="brands-view">
           <ul ref={track} className="brands-track" style={{ transform: `translate3d(${-100 / SETS}%,0,0)` }}>
             {Array.from({ length: SETS }, (_, set) =>
               brands.map((b) => <Item key={`${set}-${b.handle}`} brand={b} copy={set !== 1} />),
             )}
           </ul>
+          </div>
         </div>
         <div className="mt-3 flex justify-between px-1 font-mono text-[13px] text-olive">
           <span>swipe</span>

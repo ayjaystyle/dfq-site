@@ -58,7 +58,7 @@ export function FilmDialog({ film, onClose }: { film: Film; onClose: () => void 
           ) : (
             <div className="flex max-w-md flex-col items-center gap-6 text-center">
               <p className="text-lg text-pretty">{failed ? "This film did not load here. You can still watch it on X." : "This film is being prepared for the site."}</p>
-              <a className="btn fx-shine btn-primary ring-1 ring-mint/40" href={film.tweetUrl ?? site.socials[0].href} target="_blank" rel="noopener noreferrer">
+              <a className="btn fx-shine btn-primary ring-1 ring-mint/40" href={film.tweetUrl ?? site.x} target="_blank" rel="noopener noreferrer">
                 <span>{film.tweetUrl ? "Watch on X" : "See more on X"}</span>
               </a>
             </div>

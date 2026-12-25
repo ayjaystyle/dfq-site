@@ -56,3 +56,28 @@ export const Chevron = ({ className }: Props) => (
     <path d="m3.5 6 4.5 4.5L12.5 6" />
   </svg>
 );
+
+export const X = ({ className }: Props) => (
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden className={className} fill="currentColor">
+    <path d="M12.2 1.5h2.3L9.5 7.2l5.9 7.3h-4.6L7.2 10 3 14.5H.7l5.3-6.1L.4 1.5h4.7l3.3 4.2 3.8-4.2Zm-.8 11.6h1.3L4.5 2.8H3.1l8.3 10.3Z" />
+  </svg>
+);
+
+export const Telegram = ({ className }: Props) => (
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden className={className} fill="currentColor">
+    <path d="M14.6 2.1 1.2 7.3c-.6.2-.6 1 0 1.2l3.2 1.1 1.3 4c.1.5.7.6 1 .2l1.9-1.8 3.3 2.4c.5.3 1.1.1 1.2-.5l2.3-11c.1-.6-.4-1-.8-.8ZM6.6 10.3l-.3 2.3-.9-3 6.5-4.6-5.3 5.3Z" />
+  </svg>
+);
+
+export const Mail = ({ className }: Props) => (
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden className={className} {...line} strokeWidth={1.5}>
+    <rect x="1.75" y="3" width="12.5" height="10" rx="2.25" />
+    <path d="m2.5 5 5.5 4 5.5-4" />
+  </svg>
+);
+
+export const Menu = ({ className }: Props) => (
+  <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden className={className} {...line}>
+    <path d="M2 5.5h12M2 10.5h12" />
+  </svg>
+);

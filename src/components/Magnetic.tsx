@@ -3,7 +3,7 @@
 import { useMotionValue, useSpring } from "motion/react";
 import * as m from "motion/react-m";
 import type { PointerEvent, ReactNode } from "react";
-import { SPRING } from "@/lib/hero";
+import { SPRING } from "@/lib/spring";
 import { useCalm } from "@/lib/useCalm";
 
 /** Leans toward the pointer. 0.28 is the Kinetics magnet strength from the brief. */

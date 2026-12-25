@@ -5,7 +5,7 @@ import { useMotionValue, useSpring } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { site } from "@/data/site";
-import { SPRING } from "@/lib/hero";
+import { SPRING } from "@/lib/spring";
 import { useCalm } from "@/lib/useCalm";
 import { ArrowOut, ArrowRight, ArrowUp, Check } from "./Icons";
 
@@ -18,8 +18,8 @@ export function Contact() {
   const subject = subjectFor(projectTypes[picked]);
 
   return (
-    <footer id="contact" aria-labelledby="contact-title" className="endcard px-5 pt-6 pb-8 md:px-10">
-      <div className="mx-auto max-w-[1600px]">
+    <footer id="contact" aria-labelledby="contact-title" className="endcard px-5 pt-6 pb-8">
+      <div className="mx-auto max-w-[1440px]">
         <Filmstrip picked={picked} onPick={setPicked} />
 
         <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-14 py-16 md:py-20 lg:grid-cols-[minmax(0,1.81fr)_minmax(0,1fr)] lg:py-24">
@@ -157,7 +157,7 @@ function EmailStage({ subject }: { subject: string }) {
           </span>
         </button>
         <a href={`mailto:${site.email}?subject=${encodeURIComponent(subject)}`} className="btn fx-rise fx-out grow ring-1 ring-offwhite/40 ring-inset focus-visible:shadow-[0_0_0_2px_#0d250f,0_0_0_4px_#fcfff4]">
-          <span>Write Brief</span>
+          <span>Let&rsquo;s talk</span>
           <ArrowOut />
         </a>
       </div>
@@ -182,10 +182,10 @@ function SlateCard() {
             <KanoClock />
           </div>
           <ul className="mt-4 grid gap-2">
-            {site.socials.map((s) => (
+            {site.links.map((s) => (
               <li key={s.href}>
-                <a href={s.href} target="_blank" rel="noopener noreferrer" className="fx-fill fx-out flex min-h-12 items-center justify-between gap-3 rounded-xl px-4 text-ink">
-                  <span className="font-medium">{s.label}</span>
+                <a href={s.href} {...(s.label !== "Email" && { target: "_blank", rel: "noopener noreferrer" })} className="fx-fill fx-out flex min-h-12 items-center justify-between gap-3 rounded-xl px-4 text-ink">
+                  <span className="font-semibold">{s.label}</span>
                   <span className="flex items-center gap-2 font-mono text-[13px] text-forest">{s.handle} <ArrowOut className="size-3.5" /></span>
                 </a>
               </li>

@@ -4,7 +4,7 @@ import { useMotionValue, useSpring } from "motion/react";
 import * as m from "motion/react-m";
 import type { PointerEvent, ReactNode } from "react";
 import { resources, type Resource } from "@/data/resources";
-import { SPRING } from "@/lib/hero";
+import { SPRING } from "@/lib/spring";
 import { ArrowRight } from "./Icons";
 import { useCalm } from "@/lib/useCalm";
 
