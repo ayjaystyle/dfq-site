@@ -12,7 +12,7 @@ Version 3, "Fluid Domain", is live at https://dfq-site.vercel.app (no login need
 ## The page, in order
 1. **Hero** (`Hero.tsx`, `Seam.tsx`, `Roles.tsx`): light side with the name, role switcher and three links; Deep Forest domain with the character. The seam between them bends like liquid under a mouse or finger. Built to Ayjay's mockup (1440x900).
 2. **About** (`About.tsx`), 3. **What I do** (`Services.tsx`), 4. **Projects I've worked with** (`Brands.tsx`, draggable marquee, 12 brands), 5. **The numbers** (`Numbers.tsx`).
-6. **Selected work** (`Work.tsx`, `LoopVideo.tsx`, `Badge.tsx`, `FilmDialog.tsx`): two tabs. Videos: five shutter blades, filters, More work, full-screen player. Guides & Carousels (`Guides.tsx`): three guides and the four December 2026 creator programs. `/#resources` opens the second tab; `/resources` is the same content on its own page.
+6. **Selected work** (`Work.tsx`, `LoopVideo.tsx`, `Badge.tsx`, `FilmDialog.tsx`): two tabs. Videos: five shutter blades, filters, More work, full-screen player. Guides & Carousels (`Guides.tsx`): three guides. `/#resources` opens the second tab; `/resources` is the same content on its own page.
 7. **How brands work with me** (`Partner.tsx`).
 8. **End card** (`Contact.tsx`): Concept B, "The Daylight Filmstrip Sign-Off", headline "Got a vision worth making?". A filmstrip picks the project type, which fills the email subject. Copy email, Let's talk, live Kano clock.
 
@@ -20,14 +20,14 @@ Version 3, "Fluid Domain", is live at https://dfq-site.vercel.app (no login need
 - `src/data/projects.ts`: films. The first five are the blades; the rest go under More work. Each needs `public/videos/<slug>-loop.mp4` and `<slug>-poster.webp`.
 - `src/data/brands.ts`: marquee brands, with logos in `public/logos/`.
 - `src/data/site.ts`: email and the three contact links.
-- `src/data/resources.ts`: guides and creator programs. **Remove or swap the 30k AI Credits Guide after Feb 20, 2027.** The layout adapts.
-- The numbers 18, 12 and 4 are counted from these files. "4K" is typed in `Numbers.tsx`.
+- `src/data/resources.ts`: guides. **Remove or swap the 30k AI Credits Guide after Feb 20, 2027.** The layout adapts.
+- The numbers 18 and 12 are counted from these files. "4K" is typed in `Numbers.tsx`.
 
 ## Ayjay's rules
 - Contact is **only X, Telegram and Email**. No Instagram anywhere.
 - No floating camera. "let's talk" stays at the top right, never bottom right.
 - **Labels (Ayjay's rules):** every Cuddler.ai film is "Paid Partnership". Ayjay is no longer an AdaL Ambassador: never add that label or wording. RUSH is "Solo". askDodo is "Paid Partnership". AdaL stays in the brand marquee.
-- Removed for good: DOPE AI Challenge and the solo cartoon animation.
+- Removed for good: DOPE AI Challenge, the solo cartoon animation, and every mention of the December 2026 creator programs (2026-12-25). Vivago.ai stays in the marquee only as one of the 12 brands.
 
 ## Key design and tech decisions
 - Next.js 16 App Router, TypeScript, Tailwind v4, motion. **No three.js or WebGL** since version 3. The old lens hero is kept in `archive/lens-hero/`, older parts in `archive/v2/`; nothing builds from `archive/`.
@@ -85,8 +85,7 @@ Screenshots are in `docs/screenshots/`. Build, types, all 18 films, labels, filt
 
 ## What to do next
 1. Ayjay to confirm the new texts in About, What I do and How brands work with me; they were written for this version.
-2. Ask before deleting `archive/`, `public/images/ayjay-pfp.png` and `public/images/ayjay-cutout.webp`: nothing uses them.
+2. Nothing uses `archive/`, `public/images/ayjay-pfp.png` and `public/images/ayjay-cutout.webp`. Ayjay wants them kept for now (2026-12-25): leave them alone.
 3. RUSH: the film has an "adal" logo burned into the picture, also visible in its loop. A clean export would replace it.
-4. When Ayjay has posts about the four creator programs, link each card in `resources.ts` to its post instead of the X profile.
-5. Move the full films to Cloudflare R2, so they do not depend on X. Some are heavy for phones (up to 84 MB, 4K); encode 1080p versions then. Originals go in `raw/`, encodes in `dist-media/`; git ignores both.
-6. Try it on a real phone and in Safari.
+4. Move the full films to Cloudflare R2, so they do not depend on X. Some are heavy for phones (up to 84 MB, 4K); encode 1080p versions then. Originals go in `raw/`, encodes in `dist-media/`; git ignores both.
+5. Try it on a real phone and in Safari.

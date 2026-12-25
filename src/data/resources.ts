@@ -31,13 +31,3 @@ export const resources: Resource[] = [
     href: "https://ayjay-last-ferry.deed.page/",
   },
 ];
-
-export type Program = { name: string; program: string };
-
-/** Creator programs Ayjay was accepted into in December 2026. They link to Ayjay's X profile. */
-export const programs: Program[] = [
-  { name: "Recraft", program: "Creator Partner Program" },
-  { name: "Vivago.ai", program: "Creator Program" },
-  { name: "NadouPro / iQIYI", program: "CPP" },
-  { name: "Nuvvi", program: "Creator Partnership Program" },
-];

@@ -1,12 +1,10 @@
 import { brands } from "@/data/brands";
 import { projects } from "@/data/projects";
-import { programs } from "@/data/resources";
 import { Title } from "./Title";
 
 const stats = [
   { value: String(projects.length), name: "curated films", note: "Every one plays on this page" },
   { value: String(brands.length), name: "brand partners", note: "AI, crypto and creative tools" },
-  { value: String(programs.length), name: "creator programs", note: "Recraft, Vivago.ai, NadouPro and Nuvvi, December 2026" },
   { value: "4K", name: "studio delivery", note: "Finished up to 3840 × 2160" },
 ];
 

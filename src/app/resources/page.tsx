@@ -6,7 +6,7 @@ import { Title } from "@/components/Title";
 
 export const metadata: Metadata = {
   title: "Guides and carousels",
-  description: "Ayjay's AI film pipeline skill, free credits guide, film breakdowns and creator programs.",
+  description: "Ayjay's AI film pipeline skill, free credits guide and film breakdown.",
 };
 
 export default function ResourcesPage() {

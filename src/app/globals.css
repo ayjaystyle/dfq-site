@@ -317,14 +317,18 @@
 .about-card { position: relative; min-height: 400px; overflow: clip; border-radius: 28px; background: radial-gradient(ellipse 60% 55% at 54% 48%, rgb(174 230 200 / 0.36), transparent 72%), var(--color-deep); }
 .about-figure { position: absolute; bottom: 0; left: 50%; width: auto; max-width: none; height: 88%; transform: translateX(-50%); mask-image: linear-gradient(to bottom, #000 62%, transparent 92%); }
 
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; }
-.stats > div { display: flex; flex-direction: column; padding: 44px 32px 40px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; }
+.stats > div { display: flex; flex-direction: column; padding: 48px 44px 44px; }
 .stats > div + div { border-left: 1px solid var(--color-cream); }
-@media (max-width: 1099px) {
-  .stats { grid-template-columns: repeat(2, 1fr); }
-  .stats > div { padding: 28px 22px; }
-  .stats > div:nth-child(odd) { border-left: 0; }
-  .stats > div:nth-child(n + 3) { border-top: 1px solid var(--color-cream); }
+@media (max-width: 1099px) { .stats > div { padding: 32px 26px; } }
+/* Phones: one row each, the number beside its words. */
+@media (max-width: 639px) {
+  .stats { grid-template-columns: 1fr; }
+  .stats > div { display: grid; grid-template-columns: 104px 1fr; align-items: end; padding: 24px 22px; }
+  .stats > div > dd:nth-of-type(1) { grid-area: 1 / 1 / 3 / 2; align-self: center; }
+  .stats > div > dt { grid-area: 1 / 2; margin: 0; }
+  .stats > div > dd:nth-of-type(2) { grid-area: 2 / 2; align-self: start; }
+  .stats > div + div { border-top: 1px solid var(--color-cream); border-left: 0; }
 }
 
 .tabs { display: inline-flex; max-width: 100%; margin-bottom: 24px; padding: 5px; border: 1px solid var(--color-cream); border-radius: 999px; background: var(--color-offwhite); }
@@ -335,13 +339,7 @@
 .guide { display: flex; height: 100%; min-height: 210px; flex-direction: column; gap: 12px; padding: 28px; border-radius: 28px; transition: translate 240ms var(--ease-out); }
 .guide-lead { background: radial-gradient(ellipse 70% 90% at 100% 100%, #1f5527, transparent 70%), var(--color-deep); color: var(--color-offwhite); }
 @media (min-width: 768px) { .guide { min-height: 270px; } }
-.programs { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 20px; overflow: clip; border: 1px solid var(--color-cream); border-radius: 28px; background: rgb(252 255 244 / 0.7); }
-.programs li { min-height: 176px; transition: background-color 160ms; }
-.programs li + li { border-left: 1px solid var(--color-cream); }
-.programs a { border-radius: 26px; }
-@media (max-width: 1099px) { .programs { grid-template-columns: repeat(2, 1fr); } .programs li:nth-child(odd) { border-left: 0; } .programs li:nth-child(n + 3) { border-top: 1px solid var(--color-cream); } }
-@media (max-width: 560px) { .programs { grid-template-columns: 1fr; } .programs li { min-height: 0; } .programs li + li { border-top: 1px solid var(--color-cream); border-left: 0; } }
-@media (hover: hover) { .guide:hover { translate: 0 -4px; } .programs li:hover { background: var(--color-pale); } }
+@media (hover: hover) { .guide:hover { translate: 0 -4px; } }
 
 /* ---------- Shutter blades ----------
    Every blade is a full 16:9 frame that is slid into place and clipped, so nothing
