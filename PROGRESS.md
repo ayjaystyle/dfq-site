@@ -4,7 +4,7 @@
 A proof-of-work portfolio website for Ayjay (@ayjaystyle): AI filmmaking and motion graphics.
 
 ## Status (2026-12-25)
-Version 3, "Fluid Domain", is live at https://dfq-site.vercel.app (no login needed). All 18 films play.
+Version 3, "Fluid Domain", with liquid edges down the whole page, is live at https://dfq-site.vercel.app (no login needed). All 18 films play.
 
 ## Run it
 `npm install`, then `npm run dev`. Before pushing: `npm run build`.
@@ -32,7 +32,15 @@ Version 3, "Fluid Domain", is live at https://dfq-site.vercel.app (no login need
 ## Key design and tech decisions
 - Next.js 16 App Router, TypeScript, Tailwind v4, motion. **No three.js or WebGL** since version 3. The old lens hero is kept in `archive/lens-hero/`, older parts in `archive/v2/`; nothing builds from `archive/`.
 - Colours are tokens in `src/app/globals.css`. Fonts: Bricolage Grotesque (name and titles), Instrument Serif italic (roles, end headline), Plus Jakarta Sans (text), JetBrains Mono (small details).
-- **The seam** (`src/lib/seam.ts` is the shape, `src/lib/liquid.ts` the physics): 88 points on a stretched skin. The pointer holds a round bubble of its own side; pushed too far, the skin slips past and springs back. Constants at the top of `liquid.ts`: HOME (how firmly it returns), SKIN (ripple speed), DRAG (how soon it rests). The server draws the same curve, so nothing jumps when the script starts.
+- **Liquid edges** (whole page since 2026-12-25). One engine, no copies:
+  - `src/lib/pool.ts`: one pointer and one frame loop for all of them. Only edges in view take part (IntersectionObserver), and frames stop when everything is still.
+  - `src/lib/skin.ts`: the spring physics. HOME (how firmly it returns), DRAG (how soon it rests), THICK (smooths small wrinkles). Pixels, so it feels the same on every screen.
+  - `src/lib/seam.ts`: resting shapes and sizes (`radius`, `reach`, `back`, `ahead`) of the hero seam and the three membranes. `src/lib/liquid.ts` moves them.
+  - `src/lib/cardEdge.ts` with `LiquidEdge.tsx`: the rim of a card. Add the class `liquid` and put `<LiquidEdge />` first inside. Used on About, What I do, How brands work with me and the ending card (`behind`).
+  - `Membrane.tsx`: boundaries before About, Selected work and the ending. The page is three chapters, each fading Off-White to mint; `fill` must match the start of the chapter below.
+  - The server draws the same curves, so nothing jumps when the script starts. The dark side stays clear of the header links.
+- The hero is taller than the screen by `--lap`; the first membrane rises over that part.
+- SVGs that bend have `will-change: transform`. Without it each bend repainted the hero grid and art, and frames dropped.
 - The domain fills the whole hero and the light side is drawn over it, so no masks are needed. The glow is a stack of wide faint strokes, not a blur filter, which would be redrawn every frame.
 - Two layouts, both in the HTML, switched in CSS: wide (from 1000px and not taller than wide) and tall. The same media query is written in `Hero.tsx`; change both.
 - Hero sizes are mockup pixels times `--u`.
@@ -60,8 +68,8 @@ Version 3, "Fluid Domain", is live at https://dfq-site.vercel.app (no login need
 ## Speed
 Rules that keep it fast:
 - First paint needs no script. The CSS (`experimental.inlineCss`) and the first letters are built into the page.
-- The seam asks for frames only while something moves: 0 a second at rest, off screen or in a hidden tab. The marquee runs only in view.
-- Scrolling is the browser's own. Frosted panels blur only from 768px up.
+- Liquid edges ask for frames only while something moves: 0 a second at rest, off screen or in a hidden tab. The marquee runs only in view.
+- Scrolling is the browser's own. Frosted panels are a plain fill: backdrop blur on them dropped frames while scrolling. Only the header blurs. No masks on tall elements.
 - `motion/react-m` with `domMin`: write `m.div`, never `motion.div` (`strict` throws an error).
 - Preview loops: `preload="none"`, poster one screen ahead, play only in view, paused under a film. Full films load on click only.
 
@@ -79,7 +87,7 @@ Rules that keep it fast:
 - Other `dfq-site-...vercel.app` addresses ask for a Vercel login. Share only the short one.
 
 ## Checked
-Screenshots are in `docs/screenshots/`. Build, types, all 18 films, labels, filters, tabs, marquee (drift, drag, keyboard), header links, seam with mouse and touch, reduced motion, no scripts, email copy, clock, 44px touch targets and no sideways scroll on 13 screen sizes from 320px to 2560px.
+Screenshots are in `docs/screenshots/`. Build, types, all 18 films, labels, filters, tabs, marquee (drift, drag, keyboard), header links, every liquid edge with mouse, hero seam and membranes with touch, reduced motion, no scripts, email copy, clock, 44px touch targets and no sideways scroll on 13 screen sizes from 320px to 2560px.
 
 **Not checked:** real phones and laptops, Safari and Firefox. The build machine has no graphics card.
 

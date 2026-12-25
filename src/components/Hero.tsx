@@ -4,7 +4,6 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { site } from "@/data/site";
 import { startLiquid } from "@/lib/liquid";
-import type { Dir } from "@/lib/seam";
 import { useCalm } from "@/lib/useCalm";
 import { Mail, Telegram, X } from "./Icons";
 import { Roles } from "./Roles";
@@ -27,13 +26,11 @@ export function Hero() {
     let stop = () => {};
     const run = () => {
       stop();
-      const dir: Dir = query.matches ? "wide" : "tall";
-      stop = startLiquid({
-        hero: root,
-        box: root.querySelector<HTMLElement>(`.seam-${dir}`)!,
-        dir,
+      const shape = query.matches ? "wide" : "tall";
+      stop = startLiquid(root.querySelector<HTMLElement>(`.seam-${shape}`)!, shape, {
         readout: root.querySelector<HTMLElement>("[data-readout]"),
         onBend: () => root.toggleAttribute("data-bent", true),
+        invite: 820, // when the opening sweep lands
       });
     };
     run();
@@ -78,8 +75,8 @@ export function Hero() {
           </picture>
           <p className="domain-mark">DOMAIN 01 // AYJAY · <span data-readout>X 0812 Y 0470</span></p>
         </div>
-        <Seam dir="wide" />
-        <Seam dir="tall" />
+        <Seam shape="wide" />
+        <Seam shape="tall" />
         <p className="domain-hint"><span className="hero-rule" /><span className="hint-move">move to bend the domain</span><span className="hint-touch">touch to bend the domain</span></p>
       </div>
 

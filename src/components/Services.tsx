@@ -1,3 +1,4 @@
+import { LiquidEdge } from "./LiquidEdge";
 import { Title } from "./Title";
 
 /* The hero's seam, bent a different way for each service. */
@@ -15,7 +16,8 @@ export function Services() {
         <Title id="services-title">What I do</Title>
         <ul className="grid gap-4 sm:grid-cols-2 lg:gap-5 xl:grid-cols-4">
           {services.map((s) => (
-            <li key={s.name} className="frost flex flex-col p-6 md:p-7">
+            <li key={s.name} className="frost liquid flex flex-col p-6 md:p-7">
+              <LiquidEdge />
               <svg aria-hidden viewBox="0 0 148 40" width="148" height="40" fill="none" stroke="#153817" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={s.curve} /></svg>
               <h3 className="mt-10 text-[23px] leading-[1.15] font-bold tracking-[-0.025em] text-ink xl:mt-16">{s.name}</h3>
               <p className="mt-2.5 text-[17px] leading-normal text-olive">{s.text}</p>

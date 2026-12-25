@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { site } from "@/data/site";
+import { LiquidEdge } from "./LiquidEdge";
 import { Title } from "./Title";
 import figure from "../../public/images/ayjay-figure.webp";
 
@@ -9,7 +10,8 @@ export function About() {
       <div className="wrap">
         <Title id="about-title">About</Title>
         <div className="grid gap-4 lg:grid-cols-[1.72fr_1fr] lg:gap-5">
-          <div className="frost flex flex-col justify-center gap-6 p-7 text-[21px] leading-[1.5] text-ink md:gap-7 md:p-12 md:text-[27px] md:leading-[1.45]">
+          <div className="frost liquid flex flex-col justify-center gap-6 p-7 text-[21px] leading-[1.5] text-ink md:gap-7 md:p-12 md:text-[27px] md:leading-[1.45]">
+            <LiquidEdge />
             <p>I&rsquo;m Ayjay, a creative director making brand films, product promos and motion graphics with AI.</p>
             <p>I direct and edit every piece, from the first prompt to the final cut.</p>
             <p>Launch, ad or short story, I treat it like a film.</p>

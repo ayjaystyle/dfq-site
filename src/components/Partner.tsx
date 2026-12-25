@@ -1,3 +1,4 @@
+import { LiquidEdge } from "./LiquidEdge";
 import { Title } from "./Title";
 
 const ways = [
@@ -13,7 +14,8 @@ export function Partner() {
         <Title id="partner-title">How brands work with me</Title>
         <ul className="grid gap-4 lg:grid-cols-3 lg:gap-5">
           {ways.map((w) => (
-            <li key={w.name} className="frost flex flex-col p-7 md:p-9">
+            <li key={w.name} className="frost liquid flex flex-col p-7 md:p-9">
+              <LiquidEdge />
               <h3 className="max-w-[13ch] text-[29px] leading-[1.08] font-bold tracking-[-0.03em] text-ink">{w.name}</h3>
               <p className="mt-4 text-lg leading-normal text-olive">{w.text}</p>
               <p className="mt-auto pt-8 font-mono text-[13px] text-forest">{w.fits}</p>

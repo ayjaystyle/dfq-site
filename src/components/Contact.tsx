@@ -8,6 +8,7 @@ import { site } from "@/data/site";
 import { SPRING } from "@/lib/spring";
 import { useCalm } from "@/lib/useCalm";
 import { ArrowOut, ArrowRight, ArrowUp, Check } from "./Icons";
+import { LiquidEdge } from "./LiquidEdge";
 
 const projectTypes = ["Brand Film", "Product Promo", "Motion Graphics", "Ambassador / Collab"];
 const subjectFor = (type: string) => `${type} Inquiry — via ayjay portfolio`;
@@ -214,7 +215,8 @@ function Tilt({ children }: { children: ReactNode }) {
 
   // The outer box stays still, so the lean is measured from a fixed shape.
   return (
-    <div onPointerMove={move} onPointerLeave={() => { tx.set(0); ty.set(0); }} className="w-full max-w-[520px] [perspective:1100px] lg:-rotate-[1.5deg] lg:justify-self-end">
+    <div onPointerMove={move} onPointerLeave={() => { tx.set(0); ty.set(0); }} className="liquid w-full max-w-[520px] [--rim:24px] [perspective:1100px] lg:-rotate-[1.5deg] lg:justify-self-end">
+      <LiquidEdge behind />
       <m.div style={{ rotateX, rotateY }}>{children}</m.div>
     </div>
   );

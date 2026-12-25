@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Contact } from "@/components/Contact";
+import { Contours } from "@/components/Contours";
 import { Guides } from "@/components/Guides";
 import { Header } from "@/components/Header";
+import { Membrane } from "@/components/Membrane";
 import { Title } from "@/components/Title";
 
 export const metadata: Metadata = {
@@ -14,7 +16,8 @@ export default function ResourcesPage() {
     <>
       <Header />
       <main className="flex min-h-svh flex-col">
-        <div className="flow grow pt-18">
+        <div className="chapter chapter-two grow pt-18">
+          <Contours turned />
           <section aria-labelledby="guides-title" className="section">
             <div className="wrap">
               <Title id="guides-title" as="h1">Guides &amp; Carousels</Title>
@@ -22,6 +25,7 @@ export default function ResourcesPage() {
             </div>
           </section>
         </div>
+        <Membrane shape="ending" />
         <Contact />
       </main>
     </>
